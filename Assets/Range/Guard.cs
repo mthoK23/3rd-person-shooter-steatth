@@ -19,7 +19,8 @@ namespace Field
         public bool Firing => Time.time < flash;
         public bool Low => Task == Role.Cover && Arrived;
         public Vector3 Velocity => life.Alive ? agent.velocity : default;
-        public float Height => Low ? 1.12f : 1.8f;
+        public int Stance => Low ? (weapon.Loading && (Position-Memory).sqrMagnitude>144 ? 2 : 1) : 0;
+        public float Height => Stance==2 ? .68f : Stance==1 ? 1.12f : 1.8f;
 
         readonly Squad squad;
         readonly Balance b;
@@ -31,8 +32,9 @@ namespace Field
         Vector3 direction, lastSample;
         Report? pending;
         float nextSense, lastSense, nextPlan, nextShot, commit, hold, inspect, flash, pause, lastSeen;
-        bool returning, engaged, contactSent;
+        bool returning, engaged, contactSent, advance;
         int step, scan, burst;
+        float blockedUntil;
         bool Arrived => squad.field.Slot(id) is Vector3 p && (Position-p).sqrMagnitude < .85f;
 
         public Guard(Squad group,Vital actor,Vector3 post,int index)
@@ -47,6 +49,7 @@ namespace Field
             weapon=new(b.guard);
             nextSense=Time.time + id*.017f;
             lastSense=Time.time;
+            lastSeen=-10;
             life.Impact+=Interrupt;
         }
 
@@ -80,6 +83,7 @@ namespace Field
         public void Receive(Report r)
         {
             if (!life.Alive || (r.type!=Signal.Noise && !seen.Add(r.id))) return;
+            if (r.type==Signal.Noise && Busy && eye.Alert && Time.time-lastSeen<2) return;
             if (r.Hard) eye.Evidence(true);
             if (eye.Visible || engaged || (!r.Hard && Busy && r.type!=Signal.Noise)) return;
             Assign(r.point,r.Hard);
@@ -152,7 +156,12 @@ namespace Field
             if (now<nextShot || weapon.Loading) return;
             Vector3 origin=Position+Vector3.up*(Height-.2f);
             Vector3 target=Memory+Vector3.up*(squad.target.height*.69f);
-            if (!Clear(target) || Vector3.Dot(body.forward,(Memory-Position).normalized)<.8f) return;
+            if (now<blockedUntil || Vector3.Dot(body.forward,(Memory-Position).normalized)<.8f) return;
+            if (!Clear(target))
+            {
+                blockedUntil=now+.12f;
+                return;
+            }
             if (!weapon.Shoot(now,out _)) return;
             flash=now+.12f;
             if (++burst%3==0) nextShot=now+.72f;
@@ -171,6 +180,9 @@ namespace Field
         void Plan(float now,bool fight)
         {
             if (now<nextPlan) return;
+            if (!eye.Visible && Busy && !engaged && !weapon.Loading &&
+                (Task==Role.Investigate || Task==Role.Search) && squad.field.Slot(id).HasValue &&
+                (Arrived || agent.hasPath) && !advance) return;
             nextPlan=now+.18f;
             Role role=Role.Patrol;
             Vector3 goal=returning ? home : route;
@@ -181,11 +193,15 @@ namespace Field
                 if (fight || (engaged && now-lastSeen<1.6f)) role=squad.Assignment(this,now);
                 if (weapon.Loading || (life.HP<40 && now-life.HitAt<2)) role=Role.Cover;
             }
-            if (!squad.field.Move(id,agent,role,goal,direction,step++))
+            if (role==Role.Investigate && eye.Checks>0) role=Role.Search;
+            int sector=role==Role.Search ? eye.Checks : step;
+            step++;
+            if (!squad.field.Move(id,agent,role,goal,direction,sector))
             {
                 if (step%4==0) squad.field.Move(id,agent,Role.Investigate,goal,default,step);
                 return;
             }
+            advance=false;
             Task=role;
             nextPlan=now+(Busy ? 1.45f : 2.6f);
             agent.speed=Busy ? (eye.Alert ? 4.2f : 2.9f) : 1.65f;
@@ -196,6 +212,12 @@ namespace Field
             if (!life.Alive || !agent.isOnNavMesh) return;
             weapon.Tick(now,false);
             if (now>=nextSense) Sense(now);
+            if (agent.isPathStale || (agent.hasPath && agent.pathStatus!=NavMeshPathStatus.PathComplete))
+            {
+                squad.field.Release(id);
+                agent.ResetPath();
+                nextPlan=now;
+            }
             bool wait=now<Mathf.Max(hold,eye.ReadyAt);
             bool fight=eye.Confirmed && eye.Visible && !wait;
             if (!wait && engaged && !eye.Visible && !Reporting && !contactSent)
@@ -216,9 +238,10 @@ namespace Field
                 else if (Task==Role.Search || Task==Role.Investigate)
                 {
                     if (inspect==0) inspect=now+1.6f;
-                    if (now>=inspect)
+                    if (now>=inspect && !Reporting && now-lastSeen>1.5f)
                     {
                         inspect=nextPlan=0;
+                        advance=true;
                         squad.cleared++;
                         if (eye.Check())
                         {

@@ -62,6 +62,76 @@ namespace Field.Tests
             RangeSession.Lane=5;
         }
 
+        [UnityTest] public IEnumerator ContactAndEscape()
+        {
+            RangeSession.Lane=1;
+            yield return SceneManager.LoadSceneAsync("Scene01");
+            yield return null;
+            var range=Object.FindAnyObjectByType<RangeSession>();
+            range.ReadInput=()=>default;
+            var team=range.Team;
+            var guard=team.guards[0];
+            var player=team.target;
+            player.enabled=false;
+            player.transform.position=guard.Position+Vector3.back*5;
+            player.enabled=true;
+            float until=Time.time+2.5f;
+            while(!guard.eye.Confirmed && Time.time<until) yield return null;
+            Assert.True(guard.eye.Confirmed,"Near sight must confirm");
+            Assert.True(guard.eye.Alert);
+            while(Time.time<guard.eye.ReadyAt-.05f)
+            {
+                Assert.AreEqual(12,guard.weapon.Loaded);
+                yield return null;
+            }
+            until=Time.time+1;
+            while(guard.weapon.Loaded==12 && Time.time<until) yield return null;
+            Assert.Less(guard.weapon.Loaded,12);
+            var last=guard.Memory;
+            var wall=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.transform.position=last+Vector3.up*2+Vector3.forward*2;
+            wall.transform.localScale=new Vector3(20,5,.3f);
+            Physics.SyncTransforms();
+            yield return new WaitForSeconds(.3f);
+            Assert.False(guard.eye.Visible);
+            int ammo=guard.weapon.Loaded;
+            player.enabled=false;
+            player.transform.position=last+Vector3.right*6+Vector3.back*12;
+            player.enabled=true;
+            yield return new WaitForSeconds(2);
+            Assert.Less(Vector3.Distance(last,guard.Memory),.1f);
+            Assert.AreEqual(ammo,guard.weapon.Loaded);
+            Assert.True(guard.eye.Alert);
+            Assert.Greater(team.messages,0);
+            RangeSession.Lane=5;
+        }
+
+        [UnityTest] public IEnumerator Recovery()
+        {
+            RangeSession.Lane=1;
+            yield return SceneManager.LoadSceneAsync("Scene01");
+            yield return null;
+            var range=Object.FindAnyObjectByType<RangeSession>();
+            range.ReadInput=()=>default;
+            var team=range.Team;
+            var g=team.guards[0];
+            var player=team.target;
+            player.enabled=false;
+            player.transform.position=new Vector3(0,0,34);
+            player.enabled=true;
+            yield return new WaitForSeconds(.5f);
+            Assert.False(g.eye.Visible);
+            team.Noise(g.Position,3);
+            Assert.True(g.Busy);
+            float until=Time.time+12;
+            while (g.Busy && Time.time<until) yield return null;
+            Assert.AreEqual(2,team.cleared);
+            Assert.False(g.Busy);
+            Assert.False(g.eye.Alert);
+            Assert.Zero(g.eye.Strikes);
+            RangeSession.Lane=5;
+        }
+
         static void Capture(Camera view,string name="RangePreview")
         {
             var old=RenderTexture.active;

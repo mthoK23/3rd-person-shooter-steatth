@@ -73,6 +73,46 @@ namespace Field.Tests
             Assert.False(s.guards[1].Busy);
         }
 
+        [TestCase(0,Role.Engage),TestCase(1,Role.Flank),TestCase(2,Role.Block)]
+        public void Rotate(int index,Role expected)
+        {
+            s.Noise(Vector3.zero,20);
+            Assert.AreEqual(expected,s.Assignment(s.guards[index],0));
+            Assert.AreNotEqual(expected,s.Assignment(s.guards[index],7));
+            s.guards[0].life.Damage(100);
+            Assert.AreEqual(Role.Engage,s.Assignment(s.guards[1],0));
+        }
+
+        [TestCase(Signal.Body),TestCase(Signal.Sabotage)]
+        public void Discovery(Signal kind)
+        {
+            root.GetComponent<CharacterController>().enabled=false;
+            root.transform.position=Vector3.forward*90;
+            foreach (var g in s.guards) g.life.transform.SetParent(null);
+            try
+            {
+                foreach (var g in s.guards) g.life.GetComponent<NavMeshAgent>().Warp(new Vector3(g.id*4,0,-6));
+                var witness=s.guards[0];
+                s.evidence.Add(new(kind,Vector3.zero,42,Time.time));
+                s.field.Begin(Vector3.forward*90,2);
+                witness.Tick(Time.time+.2f,.1f);
+                Assert.True(witness.eye.Alert);
+                Assert.False(witness.eye.Confirmed);
+                Assert.AreEqual(Vector3.zero,witness.Memory);
+                Assert.True(witness.Reporting);
+                Assert.False(s.guards[1].eye.Alert);
+                witness.Tick(Time.time+2,.1f);
+                Assert.True(s.guards[1].eye.Alert);
+                Assert.False(s.guards[1].eye.Confirmed);
+                witness.Tick(Time.time+4,.1f);
+                Assert.AreEqual(1,s.messages);
+            }
+            finally
+            {
+                foreach(var g in s.guards) g.life.transform.SetParent(root.transform);
+            }
+        }
+
         [TestCase(1),TestCase(2)]
         public void Reservations(int limit)
         {

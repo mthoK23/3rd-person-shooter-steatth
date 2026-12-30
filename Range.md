@@ -1,4 +1,24 @@
 # Scene 01 / Field range
+
+Open **Assets/Scenes/Scene01.unity** in Unity 6000.4.4f1 and press Play. Click the Game view for mouse capture. Start in the yard or select a lane. Each switch reloads the scene.
+
+| Key | Exercise |
+| --- | --- |
+| F1 | Movement, shoulder aim, firing and resupply without guards |
+| F2 | One observer looking down a 33 m lane. Move sideways to break the cone. |
+| F3 | Corners, short peeks, repeated sightings and cover |
+| F4 | Distraction, sabotage and corpse discovery with three guards |
+| F5 | Five guards, reporting and coordinated combat |
+| F6 | Integrated yard with seven guards |
+| F7 | Same yard at the configured stress count, initially 16 |
+| F10 | Editor or development diagnostics |
+| Backspace | Reset the current station, including after death |
+| Escape | Pause, change frame cap or toggle camera blur |
+
+Move with WASD, hold Shift to sprint, toggle crouch with C and prone with Z. Use Q for shoulder swap, right mouse to aim and left mouse to fire. Equip the pistol with 1 and automatic rifle with 2. R reloads. The pistol starts with 16 suppressed shots. Use E beside a mint supply box, amber noise source or red sabotage switch. Resupply applies to the equipped weapon.
+
+Watch the top meter for the strongest suspicion. A red meter and exclamation indicate confirmation. Duck fully behind a solid barrier before the reaction window closes. F10 shows each guard’s zone, retained strikes, unsuccessful checks, long-term alert, pending radio and reserved position. AI milliseconds and allocation bytes cover the squad update only. Path counts refer to explicit tactical path calls. These counters exclude rendering, animation, other scripts and internal engine jobs.
+
 ## Rule layer
 Balance holds baseline tuning. Magazine commits reloads once, including a cancellation on the commit frame. Awareness distinguishes line of sight, confirmation and permanent local alert. A continuous incident earns one strike after sustained loss. X Bot imports as a humanoid model without animation, the Shooter Pack files as separate humanoid motion sources.
 
@@ -11,7 +31,15 @@ Guards operate on observed positions, one-shot sound stimuli and reports. The di
 Use keyboard and mouse with the Input System. CharacterController drives the capsule, the weapon checks both chest-to-muzzle and muzzle-to-target, and 32 recycled lines visualize fire. A masked humanoid mixer layers rifle actions over locomotion. Procedural adjustments cover stance and reload. Lens uses camera rotation for optional blur. The imported demo uses a cylinder as its weapon, so the range uses simple receivers with its material and reuses the trail shader. PlayMode now passes 15 cases, including obstructions, prop consumption and pool bounds.
 
 ## Scene 01
-Open Assets/Scenes/Scene01.unity. The baked asset covers an isolated yard and five lanes. Field > Rebuild Scene 01 regenerates the scene from code and overwrites generated geometry. Edit Baseline.asset to tune detection, weapons and path limits. The first rendered smoke pass loaded all seven scenarios with expected guard counts and active agents. Weapon alignment needs follow-up.
+Open Assets/Scenes/Scene01.unity. The baked asset covers an isolated yard and five lanes. Field > Rebuild Scene 01 regenerates the scene from code and overwrites generated geometry. Edit Baseline.asset to tune detection, weapons and path limits. The first rendered smoke pass loaded all seven scenarios with expected guard counts and active agents. The alignment fix is described below.
 
 ## Visual and input checks
 A rendered preview revealed a detached weapon. The receiver now follows the hand hierarchy and the animator updates off camera. Device event injection missed a key in the batch editor. Separated device polling from commands, then drove the actual operator in PlayMode and checked crouch, prone, weapon swap, movement, aim and fire. Reviewed rendered standing, crouch and crawl frames. 17 PlayMode cases passed. Physical keyboard and mouse feel still need human validation.
+
+## Encounter regression results
+Unity Test Runner passed 19 EditMode cases and 24 PlayMode cases in the isolated project. Rerun the Range.Tests and Range.PlayTests assemblies from the Test Runner. The PlayMode suite loads Scene01 by name and writes camera previews under Library when graphics are available.
+
+The encounter test verifies delayed firing, loss of sight, no continued firing at a hidden target, a committed report and unchanged last-known position. Discovery tests cover both bodies and sabotage. Role checks cover rotating assignments and losing a teammate. The routine recovery test initially sent sound before the previous sight sample cleared. It now waits for loss of sight. Searchers hold an inspection point long enough to finish and select a second sector before recovering. The two-check case passed.
+
+## Remaining validation
+This is a playtest baseline. Coverage targets gameplay rules and scenarios. Individual helpers and rendering callbacks do not each have two isolated unit cases. Profile a 1080p development build at both caps on target hardware before accepting frame pacing. The camera blur approximates rotation. Crouch, prone, reload and grip alignment need hands-on tuning. Tactical roles rotate and reserve alternatives, without explicit pairwise slot trading. The greybox uses static obstructions. No mission progression, audio pack, dedicated hiding containers or Scene 02 are included.

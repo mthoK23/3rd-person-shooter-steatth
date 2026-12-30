@@ -62,11 +62,15 @@ namespace Field
 
         public Role Assignment(Guard guard,float now)
         {
-            int rank = 0;
+            int rank = 0, count = 1;
             foreach(var g in guards)
                 if (g != guard && g.life.Alive && g.Busy && !g.weapon.Loading &&
-                    (g.Memory-guard.Memory).sqrMagnitude < 225 && g.id < guard.id) rank++;
-            return ((rank + (int)(now/7)) % 4) switch
+                    (g.Memory-guard.Memory).sqrMagnitude < 225)
+                {
+                    count++;
+                    if (g.id<guard.id) rank++;
+                }
+            return ((rank + (int)(now/7)) % count % 4) switch
             {
                 1 => Role.Flank, 2 => Role.Block, _ => Role.Engage
             };

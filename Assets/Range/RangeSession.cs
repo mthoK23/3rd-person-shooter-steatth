@@ -20,6 +20,7 @@ namespace Field
         public Squad Team { get; private set; }
         public Operator Player { get; private set; }
         public static int Lane=5;
+        int priorSync, priorCap;
         public static readonly string[] Names={"Range","Vision","Corners","Evidence","Squad","Yard","Load"};
         static readonly int[] counts={0,1,2,3,5,7};
         static int cap=60;
@@ -58,6 +59,8 @@ namespace Field
             for(int i=0;i<count;i++) Spawn(start,i);
             lens=view.GetComponent<Lens>();
             lens.blur=blur;
+            priorSync=QualitySettings.vSyncCount;
+            priorCap=Application.targetFrameRate;
             QualitySettings.vSyncCount=0;
             Application.targetFrameRate=cap;
             Pause(false);
@@ -104,6 +107,8 @@ namespace Field
         void OnDestroy()
         {
             if (nav.valid) nav.Remove();
+            QualitySettings.vSyncCount=priorSync;
+            Application.targetFrameRate=priorCap;
             Time.timeScale=1;
             Cursor.lockState=CursorLockMode.None;
             Cursor.visible=true;
@@ -126,7 +131,13 @@ namespace Field
                 for(int i=0;i<Names.Length;i++)
                     if(k[(Key)((int)Key.F1+i)].wasPressedThisFrame) { ResetLane(i); return; }
             }
-            if (paused || !Team.health.Alive) return;
+            if (paused) return;
+            if (!Team.health.Alive)
+            {
+                traces.Tick();
+                playerRig.Pose(default,0,0,false,Player.Gun,Team.health);
+                return;
+            }
             float now=Time.time, dt=Time.deltaTime;
             Player.Tick(now,dt,ReadInput());
             nearby=null;
@@ -154,7 +165,7 @@ namespace Field
             for(int i=0;i<rigs.Length;i++)
             {
                 var g=Team.guards[i];
-                rigs[i].Pose(g.Velocity,g.Low ? 1 : 0,0,g.Firing,g.weapon,g.life);
+                rigs[i].Pose(g.Velocity,g.Stance,0,g.Firing,g.weapon,g.life);
             }
         }
 
