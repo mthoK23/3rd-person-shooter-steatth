@@ -7,6 +7,24 @@ namespace Field.Tests
 {
     public sealed class MotionAssets
     {
+        [TestCase("Restrain",41)]
+        [TestCase("Restrained",41)]
+        [TestCase("Collapse",33)]
+        [TestCase("Ground",25)]
+        [TestCase("Rise",33)]
+        [TestCase("Nudge",27)]
+        public void CloseAction(string name,int frames)
+        {
+            var clip=AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Range/Data/"+name+".anim");
+            Assert.True(clip.humanMotion);
+            Assert.AreEqual(frames/30f,clip.length,.002f);
+            Assert.AreEqual(name=="Ground",clip.isLooping);
+            var bindings=AnimationUtility.GetCurveBindings(clip);
+            var y=AnimationUtility.GetEditorCurve(clip,bindings.Single(b=>b.propertyName=="RootT.y"));
+            Assert.AreEqual(name=="Ground" || name=="Rise",y.Evaluate(0)<.3f);
+            Assert.AreEqual(name=="Ground" || name=="Collapse",y.Evaluate(clip.length)<.3f);
+        }
+
         [TestCase("Adventure/idle")]
         [TestCase("Adventure/idle (4)")]
         [TestCase("Adventure/walking")]

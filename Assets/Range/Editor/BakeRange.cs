@@ -67,6 +67,57 @@ namespace Field.Editor
             return Asset(copy,folder+name+".anim");
         }
 
+        static AnimationClip Slice(string file,string label,int first,int last,bool loop=false)
+        {
+            var source=AssetDatabase.LoadAllAssetsAtPath(file+".fbx").OfType<AnimationClip>()
+                .First(c=>!c.name.StartsWith("__preview__"));
+            var clip=Object.Instantiate(source);
+            clip.name=label;
+            int frames=Mathf.Abs(last-first);
+            float rate=source.frameRate;
+            var bindings=AnimationUtility.GetCurveBindings(clip);
+            var curves=new AnimationCurve[bindings.Length];
+            for(int i=0;i<bindings.Length;i++)
+            {
+                var input=AnimationUtility.GetEditorCurve(clip,bindings[i]);
+                var keys=new Keyframe[frames+1];
+                for(int j=0;j<=frames;j++)
+                {
+                    float time=(first+Mathf.Sign(last-first)*j)/rate;
+                    float value=bindings[i].propertyName is "RootT.x" or "RootT.z" ? 0 : input.Evaluate(time);
+                    keys[j]=new Keyframe(j/rate,value);
+                }
+                curves[i]=new AnimationCurve(keys);
+                for(int j=0;j<=frames;j++) curves[i].SmoothTangents(j,0);
+            }
+            AnimationUtility.SetEditorCurves(clip,bindings,curves);
+            var settings=AnimationUtility.GetAnimationClipSettings(clip);
+            settings.startTime=0;
+            settings.stopTime=frames/rate;
+            settings.loopTime=settings.loopBlend=loop;
+            settings.keepOriginalPositionXZ=settings.loopBlendPositionXZ=false;
+            settings.keepOriginalPositionY=settings.loopBlendPositionY=true;
+            settings.keepOriginalOrientation=settings.loopBlendOrientation=true;
+            AnimationUtility.SetAnimationClipSettings(clip,settings);
+            return Asset(clip,label+".anim");
+        }
+
+        static AnimationClip[] CloseClips() => new[]{
+            Slice(MotionRoot+"Strangling","Restrain",208,249),
+            Slice(MotionRoot+"Being Strangled","Restrained",208,249),
+            Slice(Pack+"walking to dying","Collapse",33,66),
+            Slice(Pack+"walking to dying","Ground",66,91,true),
+            Slice(Pack+"walking to dying","Rise",66,33),
+            Slice(MotionRoot+"Kick Up Soccerball","Nudge",9,36)
+        };
+
+        [MenuItem("Field/Extract takedown clips")]
+        public static void ExtractClose()
+        {
+            CloseClips();
+            AssetDatabase.SaveAssets();
+        }
+
         static AnimationClip[] Motions() =>
             new[]{"rifle aiming idle","walking","rifle run","walking backwards","strafe","strafe (2)","firing rifle","walking to dying"}.Select(Clip).ToArray();
 
@@ -138,7 +189,7 @@ namespace Field.Editor
             session.model=AssetDatabase.LoadAssetAtPath<GameObject>(Pack+"X Bot.fbx");
             if (!session.model.GetComponent<Animator>().isHuman) throw new System.Exception("Missing humanoid model");
             ExtractAdventure();
-            session.clips=Motions().Concat(AdventureClips()).ToArray();
+            session.clips=Motions().Concat(AdventureClips()).Concat(CloseClips()).ToArray();
             var mask=new AvatarMask();
             foreach(var part in new[]{AvatarMaskBodyPart.Root,AvatarMaskBodyPart.LeftLeg,AvatarMaskBodyPart.RightLeg,AvatarMaskBodyPart.LeftFootIK,AvatarMaskBodyPart.RightFootIK})
                 mask.SetHumanoidBodyPartActive(part,false);

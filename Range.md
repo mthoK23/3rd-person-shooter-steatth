@@ -78,3 +78,6 @@ In the editor or a development build, F9 toggles a depth-tested world overlay. M
 
 ## Stance follow-up
 The armed resting pose uses a staggered foot position that fades out with movement. Crouch and the raised firing pose both have lateral foot-spacing assertions. Reviewed rendered cover and firing frames and reran all 30 PlayMode cases successfully. The 30 and 60 Hz steering tests simulate input intervals. They do not measure rendering performance or physical controller feel.
+
+## Non-lethal clip extraction
+Field > Extract takedown clips bakes the new paired 30 fps takes at frames 208–249. The action uses just 41 frames from each 17.6 s FBX. The existing fall supplies frames 33–66 for collapse, 66–91 for an unconscious loop and 66–33 reversed for a quick rise. Kick Up Soccerball uses 9–36. Six new asset tests verified durations, humanoid data, looping and start/end heights. All 52 EditMode checks passed.
