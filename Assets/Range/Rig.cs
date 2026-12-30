@@ -15,7 +15,8 @@ namespace Field
         Animator animator;
         Transform hips, spine, hand, barrel;
         Transform support, leftArm, leftElbow, rightArm, rightElbow;
-        float gripWeight, planted;
+        float gripWeight, planted, corner;
+        bool unarmed;
         Transform[] thighs, shins, feet;
         float crouch, prone, pitch, load, hit, fire, dying, tuck, lean;
         bool dead;
@@ -62,11 +63,13 @@ namespace Field
         }
 
         public void Pose(Vector3 velocity,int stance,float aim,bool firing,Magazine gun,Vital health,
-            bool holstered=false,bool cover=false,bool aiming=false)
+            bool holstered=false,bool cover=false,bool aiming=false,float edge=0)
         {
             float dt=Time.deltaTime, blend=1-Mathf.Exp(-21*dt);
             var local=transform.InverseTransformDirection(velocity);
-            motion.Move(local,stance,dt);
+            unarmed=holstered;
+            corner=edge;
+            motion.Move(local,stance,dt,holstered && !cover);
             motion.Weapon(holstered,cover,aiming,firing,local.z>3.25f,dt);
             if (!dead && WeaponVisible!=motion.WeaponVisible) barrel.gameObject.SetActive(motion.WeaponVisible);
             if (!health.Alive && !dead)
@@ -97,22 +100,34 @@ namespace Field
         {
             if (dead || !animator) return;
             var axis=transform.right;
+            if (unarmed && prone<.01f)
+            {
+                SettleFeet();
+                return;
+            }
             if (crouch>.005f || planted>.005f) FitStance();
+            hips.position+=transform.right*(corner*.13f);
             hips.position-=Vector3.up*(prone*.72f);
             hips.Rotate(axis,prone*83,Space.World);
             spine.Rotate(axis,pitch*.72f+crouch*(12-9*tuck)-22*prone+load*16-hit*9-fire*3,Space.World);
-            spine.Rotate(transform.forward,-lean,Space.World);
+            spine.Rotate(transform.forward,-lean-corner*24,Space.World);
             Quaternion facing=transform.rotation*Quaternion.Euler(pitch+load*28-fire*5+tuck*64,0,0);
             if (gripWeight>.005f)
             {
-                var shoulder=transform.position+Vector3.up*(1.37f-.4f*crouch-.95f*prone);
-                var grip=shoulder+facing*new Vector3(.14f,-.045f,.34f-fire*.045f);
+                var shoulder=transform.position+transform.right*(corner*.42f)+Vector3.up*(1.37f-.4f*crouch-.95f*prone);
+                var grip=shoulder+facing*new Vector3(.14f*Mathf.Lerp(1,-1,Mathf.Max(0,-corner)),-.045f,.34f-fire*.045f);
                 FitLimb(rightArm,rightElbow,hand,grip,transform.right*.6f-Vector3.up,gripWeight);
                 float reach=barrel.lossyScale.z>.4f ? .17f : .055f;
                 FitLimb(leftArm,leftElbow,support,hand.position+facing*new Vector3(-.05f,.01f,reach),
                     -transform.right*.45f-Vector3.up,gripWeight);
             }
             barrel.SetPositionAndRotation(hand.position+facing*new Vector3(0,.055f,barrel.lossyScale.z*.3f),facing);
+        }
+
+        void SettleFeet()
+        {
+            float floor=Mathf.Min(feet[0].position.y,feet[1].position.y)-transform.position.y;
+            hips.position+=Vector3.up*Mathf.Clamp(.1f-floor,-.065f,.065f);
         }
 
         void FitStance()

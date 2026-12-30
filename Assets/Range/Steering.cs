@@ -7,6 +7,7 @@ namespace Field
         Vector3 velocity;
         float yaw, turnSpeed;
         public Vector3 WallNormal { get; private set; }
+        public int Edge { get; private set; }
         public bool InCover => WallNormal.sqrMagnitude>.5f;
 
         public Steering(float initialYaw) => yaw=initialYaw;
@@ -16,11 +17,26 @@ namespace Field
             Vector3 direction=InCover ? -WallNormal : forward;
             float reach=InCover ? 1.26f : 1.05f;
             WallNormal=default;
+            Edge=0;
             if (!allowed || Vector3.Dot(direction,forward)<.1f) return;
             if (!Physics.Raycast(position+Vector3.up*.82f,direction,out var hit,reach,1) ||
                 Mathf.Abs(hit.normal.y)>.2f || hit.collider.TryGetComponent<Station>(out _)) return;
             if (Vector3.Dot(hit.normal,wish)>.45f || Vector3.Dot(hit.normal,forward)>-.14f) return;
             WallNormal=Vector3.ProjectOnPlane(hit.normal,Vector3.up).normalized;
+            var origin=position+Vector3.up*1.41f;
+            if (!Physics.Raycast(origin,-WallNormal,reach,1)) return;
+            var lateral=Vector3.Cross(Vector3.up,-WallNormal)*.48f;
+            bool left=Physics.Raycast(origin-lateral,-WallNormal,reach+.25f,1);
+            bool right=Physics.Raycast(origin+lateral,-WallNormal,reach+.25f,1);
+            if (left!=right) Edge=left ? 1 : -1;
+        }
+
+        public void Reset(float angle)
+        {
+            yaw=angle;
+            velocity=WallNormal=default;
+            turnSpeed=0;
+            Edge=0;
         }
 
         public Vector3 Travel(Vector3 wish,float speed,float dt)

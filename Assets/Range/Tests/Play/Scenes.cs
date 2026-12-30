@@ -281,6 +281,46 @@ namespace Field.Tests
             RangeSession.Lane=5;
         }
 
+        [UnityTest] public IEnumerator BothCorners()
+        {
+            RangeSession.Lane=0;
+            yield return SceneManager.LoadSceneAsync("Scene01");
+            yield return null;
+            var range=Object.FindAnyObjectByType<RangeSession>();
+            var motor=range.Team.target;
+            var wall=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.transform.position=motor.transform.position+new Vector3(0,1.5f,1);
+            wall.transform.localScale=new Vector3(4,3,.5f);
+            Commands input=new() { aim=true };
+            range.ReadInput=()=>input;
+            var start=motor.transform.position;
+            yield return new WaitForSeconds(.2f);
+            Assert.Zero(range.Player.Edge);
+            foreach (int sign in new[]{-1,1})
+            {
+                motor.enabled=false;
+                motor.transform.position=start+Vector3.right*sign*1.72f;
+                motor.enabled=true;
+                yield return new WaitForSeconds(.45f);
+                Assert.AreEqual(sign,range.Player.Edge);
+                Assert.Greater(sign*range.Player.Shoulder,.9f);
+                Assert.Greater(sign*range.Player.Lean,.9f);
+                if (SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
+                    Capture(range.view,"Corner"+sign);
+                int rounds=range.Player.Gun.Loaded;
+                input.press=true;
+                input.move=Vector3.right*sign;
+                yield return null;
+                input.press=false;
+                yield return new WaitForSeconds(.19f);
+                Assert.AreEqual(rounds-1,range.Player.Gun.Loaded);
+                Assert.Greater((motor.transform.position.x-start.x)*sign,1.85f);
+                input.move=default;
+                yield return new WaitForSeconds(.3f);
+            }
+            RangeSession.Lane=5;
+        }
+
         static void Capture(Camera view,string name="RangePreview")
         {
             var old=RenderTexture.active;

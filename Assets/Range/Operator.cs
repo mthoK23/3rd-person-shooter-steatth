@@ -42,6 +42,12 @@ namespace Field
         readonly Squad squad;
         readonly Magazine[] gear;
         int slot;
+        readonly SphereCollider exposed;
+        float shoulder=1, edgeHold;
+        int edgeSide;
+        public float Lean { get; private set; }
+        public int Edge => steering.Edge;
+        public float Shoulder => shoulder;
         bool pendingPeekShot;
         float yaw, pitch=9, side=1, zoom, kick, vertical, swap;
         public Magazine Gun => gear[slot];
@@ -61,6 +67,13 @@ namespace Field
         {
             focus=spotlight; squad=team; view=camera; motor=team.target; body=motor.transform;
             steering=new(body.eulerAngles.y);
+            var peek=new GameObject("Exposed shoulder");
+            peek.layer=8;
+            peek.transform.SetParent(body,false);
+            exposed=peek.AddComponent<SphereCollider>();
+            exposed.radius=.19f;
+            Physics.IgnoreCollision(motor,exposed);
+            exposed.enabled=false;
             gear=new[]{new Magazine(team.tuning.pistol),new Magazine(team.tuning.rifle)};
         }
 
@@ -90,10 +103,17 @@ namespace Field
             bool trigger=!Holstered && (slot==1 ? input.held : input.press);
             Vector3 forward=heading*Vector3.forward;
             steering.Probe(Position,forward,move,!run && Stance!=2);
+            if (Edge!=0) { edgeHold=now+.25f; edgeSide=Edge; }
+            float shoulderGoal=now<edgeHold && !Holstered ? edgeSide : side;
+            shoulder=Mathf.Lerp(shoulder,shoulderGoal,blend);
+            bool leanOut=Edge!=0 && !Holstered && (pendingPeekShot || Aiming || trigger || now<ShotUntil+.22f);
+            Lean=Mathf.Lerp(Lean,leanOut ? Edge : 0,blend);
             bool lowWall=InCover && Stance==1 && !Holstered &&
                 !Physics.Raycast(Position+Vector3.up*1.44f,forward,1.12f,1);
-            if (!lowWall || Gun.Loading || now<swap) pendingPeekShot=false;
-            else if (trigger && motor.height<1.68f) pendingPeekShot=true;
+            if ((!lowWall && Edge==0) || Gun.Loading || now<swap || Holstered) pendingPeekShot=false;
+            else if (trigger && (lowWall && motor.height<1.68f || Edge!=0 && Lean*Edge<.92f))
+                pendingPeekShot=true;
+            if (pendingPeekShot && Edge!=0) Lean=Mathf.Lerp(Lean,Edge,blend);
             Peeking=lowWall && (Aiming || trigger || pendingPeekShot || now<ShotUntil+.16f);
             float h=PoseStance==2 ? .62f : PoseStance==1 ? 1.12f : 1.8f;
             motor.height=Mathf.Lerp(motor.height,h,blend);
@@ -101,15 +121,18 @@ namespace Field
             vertical=motor.isGrounded ? -2 : Mathf.Max(-20,vertical-22*dt);
             var travel=steering.Travel(move,speed*(Aiming ? .7f : 1),dt);
             motor.Move((travel+Vector3.up*vertical)*dt);
-            bool sighted=Aiming || trigger || Peeking || (!Holstered && now<ShotUntil+.22f);
+            bool sighted=Aiming || trigger || Peeking || pendingPeekShot || (!Holstered && now<ShotUntil+.22f);
             Vector3 facing=sighted ? forward : InCover ? WallNormal : travel;
             body.rotation=steering.Face(facing,dt,sighted);
+            squad.ExposureOffset=Quaternion.Euler(0,yaw,0)*Vector3.right*(Lean*.43f);
+            exposed.enabled=Mathf.Abs(Lean)>.12f;
+            if (exposed.enabled) exposed.center=body.InverseTransformDirection(squad.ExposureOffset)+Vector3.up*(motor.height*.78f);
             kick=Mathf.MoveTowards(kick,0,dt*9);
             Frame(Quaternion.Euler(pitch-kick,yaw,0));
             focus?.Frame(Time.unscaledDeltaTime);
             if (pendingPeekShot)
             {
-                if (motor.height<1.68f) return;
+                if (lowWall && motor.height<1.68f || Edge!=0 && Lean*Edge<.92f) return;
                 trigger=true;
                 pendingPeekShot=false;
             }
@@ -121,7 +144,7 @@ namespace Field
         void Frame(Quaternion aim)
         {
             var pivot=Position+Vector3.up*(motor.height*.87f);
-            var offset=aim*new Vector3(side*Mathf.Lerp(.63f,.48f,zoom),.22f,-Mathf.Lerp(3.15f,1.52f,zoom));
+            var offset=aim*new Vector3(shoulder*Mathf.Lerp(Mathf.Lerp(.63f,.48f,zoom),.84f,Mathf.Abs(Lean)),.22f,-Mathf.Lerp(3.15f,1.52f,zoom));
             float distance=offset.magnitude;
             if (Physics.SphereCast(pivot,.17f,offset.normalized,out var hit,distance,1))
                 distance=Mathf.Max(.03f,hit.distance-.04f);
@@ -143,8 +166,9 @@ namespace Field
             Vector3 goal=ray.origin+dir*110;
             if (Physics.Raycast(ray.origin,dir,out var intent,110,1 | 1<<9)) goal=intent.point+dir*.04f;
             Vector3 chest=Position+Vector3.up*(motor.height*.81f);
-            Vector3 muzzle=chest+Quaternion.Euler(0,yaw,0)*Vector3.right*.19f+ray.direction*.57f;
-            if (Shot(chest,muzzle,goal,out var hit))
+            Vector3 hand=chest+squad.ExposureOffset+Quaternion.Euler(0,yaw,0)*Vector3.right*(shoulder*.19f);
+            Vector3 muzzle=hand+ray.direction*.57f;
+            if (Physics.Linecast(chest,hand,out var hit,1 | 1<<9) || Shot(hand,muzzle,goal,out hit))
             {
                 goal=hit.point;
                 if (hit.collider.TryGetComponent<Vital>(out var victim))

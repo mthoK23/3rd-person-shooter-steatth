@@ -77,7 +77,7 @@ namespace Field
             return moving*distance/total;
         }
 
-        public void Move(Vector3 local,int stance,float dt)
+        public void Move(Vector3 local,int stance,float dt,bool free=false)
         {
             local.y=0;
             float blend=1-Mathf.Exp(-16*dt);
@@ -85,6 +85,7 @@ namespace Field
             legs.SetInputWeight(0,1-low);
             legs.SetInputWeight(1,low);
             float speed=local.magnitude;
+            if (free) local=Vector3.forward*speed;
             float frequency=Mathf.Lerp(speed/1.85f,speed/3.4f,Mathf.Clamp01((speed-2)/2));
             phase=Mathf.Repeat(phase+dt*Mathf.Min(frequency,2),1);
             for(int i=0;i<6;i++)
@@ -114,7 +115,7 @@ namespace Field
         public void Weapon(bool holstered,bool cover,bool aim,bool fire,bool run,float dt)
         {
             armed=Mathf.Lerp(armed,holstered ? 0 : 1,1-Mathf.Exp(-19*dt));
-            layers.SetInputWeight(1,armed);
+            layers.SetInputWeight(1,holstered ? 0 : armed);
             hold=fire ? .28f : Mathf.Max(0,hold-dt);
             bool lift=cover && !holstered && (aim || hold>0);
             if (!cover || holstered) transition=0;

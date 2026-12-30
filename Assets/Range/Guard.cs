@@ -111,7 +111,7 @@ namespace Field
             int band=Cone(p), samples=0;
             if (band>=0)
                 for (int i=0;i<3;i++)
-                    if (Clear(p+Vector3.up*(player.height*(.44f+.24f*i)))) samples++;
+                    if (Clear(p+(i==0 ? Vector3.zero : squad.ExposureOffset)+Vector3.up*(player.height*(.44f+.24f*i)))) samples++;
             bool was=eye.Visible, confirmed=eye.Confirmed;
             float exposure=samples<2 ? 0 : samples/3f * Mathf.Lerp(.42f,1,player.height/1.8f);
             eye.Observe(b,band,exposure,now,now-lastSense);
@@ -120,7 +120,7 @@ namespace Field
             if (eye.Visible)
             {
                 if (was && (p-lastSample).sqrMagnitude>.002f) direction=(p-lastSample).normalized;
-                lastSample=Memory=p;
+                lastSample=Memory=p+squad.ExposureOffset;
                 lastSeen=now;
                 inspect=0;
                 if (!Busy && eye.Zone>=2)
@@ -172,7 +172,7 @@ namespace Field
             if (Physics.Raycast(origin,ray,out var hit,55,1 | 1<<8 | 1<<9))
             {
                 end=hit.point;
-                if (hit.collider==squad.target) squad.health.Damage(weapon.spec.damage);
+                if (hit.collider.gameObject.layer==8) squad.health.Damage(weapon.spec.damage);
             }
             squad.Trace?.Invoke(origin,end,false);
             if (!Reporting && !contactSent) Queue(Signal.Contact,Memory,b.reportDelay);

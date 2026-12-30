@@ -180,7 +180,7 @@ namespace Field
             frameMs=Mathf.Lerp(frameMs,Time.unscaledDeltaTime*1000,.08f);
             traces.Tick();
             playerRig.Pose(Player.Velocity,Player.PoseStance,Player.Aiming ? Player.Pitch : 0,now<Player.ShotUntil,Player.Gun,Team.health,
-                Player.Holstered,Player.InCover,Player.Aiming || Player.Peeking);
+                Player.Holstered,Player.InCover,Player.Aiming || Player.Peeking || Mathf.Abs(Player.Lean)>.1f,Player.Lean);
             for(int i=0;i<rigs.Length;i++)
             {
                 var g=Team.guards[i];

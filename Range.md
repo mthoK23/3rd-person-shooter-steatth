@@ -81,3 +81,6 @@ The armed resting pose uses a staggered foot position that fades out with moveme
 
 ## Non-lethal clip extraction
 Field > Extract takedown clips bakes the new paired 30 fps takes at frames 208–249. The action uses just 41 frames from each 17.6 s FBX. The existing fall supplies frames 33–66 for collapse, 66–91 for an unconscious loop and 66–33 reversed for a quick rise. Kick Up Soccerball uses 9–36. Six new asset tests verified durations, humanoid data, looping and start/end heights. All 52 EditMode checks passed.
+
+## Corners and holstering
+A tall wall with one adjacent opening selects the exposed shoulder. Aim to lean, then strafe or shoot. Center-to-hand, hand-to-muzzle and muzzle-to-target checks keep solid cover effective. Guard sight samples and a small shoulder collider follow the lean. Holstered free movement uses the Adventure full pose, without the armed grip and stance overrides, and corrects sole height on the greybox floor. Verified both sides in rendered PlayMode and passed all 31 tests.
