@@ -32,14 +32,20 @@ namespace Field.Editor
             return Asset(mat,name+".mat");
         }
 
-        static AnimationClip Clip(string name)
+        const string MotionRoot="Assets/Components/animations/";
+        const string Adventure=MotionRoot+"action adventure locomotion pack/";
+        const string Extracted="Adventure/";
+
+        static AnimationClip Clip(string name) => Extract(Pack,name,"",name!="walking to dying");
+
+        static AnimationClip Extract(string source,string name,string folder,bool loop)
         {
-            var clip=AssetDatabase.LoadAllAssetsAtPath(Pack+name+".fbx").OfType<AnimationClip>()
+            var clip=AssetDatabase.LoadAllAssetsAtPath(source+name+".fbx").OfType<AnimationClip>()
                 .First(c=>!c.name.StartsWith("__preview__"));
             if (!clip.humanMotion) throw new System.Exception("Invalid motion "+name);
             var copy=Object.Instantiate(clip);
             copy.name=name;
-            bool fall=name=="walking to dying";
+
             // The controller owns travel. Keep vertical motion, including the fall.
             foreach (var binding in AnimationUtility.GetCurveBindings(copy))
             {
@@ -47,8 +53,8 @@ namespace Field.Editor
                 AnimationUtility.SetEditorCurve(copy,binding,AnimationCurve.Constant(0,clip.length,0));
             }
             var settings=AnimationUtility.GetAnimationClipSettings(copy);
-            settings.loopTime=!fall;
-            settings.loopBlend=!fall;
+            settings.loopTime=loop;
+            settings.loopBlend=loop;
             settings.keepOriginalPositionXZ=false;
             settings.loopBlendPositionXZ=false;
             settings.keepOriginalPositionY=true;
@@ -56,16 +62,39 @@ namespace Field.Editor
             settings.keepOriginalOrientation=true;
             settings.loopBlendOrientation=true;
             AnimationUtility.SetAnimationClipSettings(copy,settings);
-            return Asset(copy,name+".anim");
+            return Asset(copy,folder+name+".anim");
         }
 
         static AnimationClip[] Motions() =>
             new[]{"rifle aiming idle","walking","rifle run","walking backwards","strafe","strafe (2)","firing rifle","walking to dying"}.Select(Clip).ToArray();
 
+        [MenuItem("Field/Extract adventure and cover clips")]
+        public static void ExtractAdventure()
+        {
+            if (!AssetDatabase.IsValidFolder(Folder+"Adventure"))
+                AssetDatabase.CreateFolder(Folder.TrimEnd('/'),"Adventure");
+            foreach(var path in System.IO.Directory.GetFiles(Adventure,"*.fbx"))
+            {
+                string name=System.IO.Path.GetFileNameWithoutExtension(path);
+                bool loop=name.StartsWith("idle") || name=="walking" || name=="running" ||
+                          name.Contains("sneak") || name=="falling idle";
+                Extract(Adventure,name,Extracted,loop);
+            }
+            Extract(MotionRoot,"Cover Idle",Extracted,true);
+            Extract(MotionRoot,"Gunplay",Extracted,false);
+            AssetDatabase.SaveAssets();
+        }
+
+        static AnimationClip[] AdventureClips() =>
+            new[]{"Cover Idle","Gunplay","idle","walking","running","left cover sneak","right cover sneak",
+                "idle (4)","crouched sneaking left","crouched sneaking right"}
+                .Select(name=>AssetDatabase.LoadAssetAtPath<AnimationClip>(Folder+Extracted+name+".anim")).ToArray();
+
         [MenuItem("Field/Refresh in-place clips")]
         public static void RefreshMotion()
         {
             Motions();
+            ExtractAdventure();
             AssetDatabase.SaveAssets();
         }
 
@@ -80,7 +109,8 @@ namespace Field.Editor
             if (!session.balance) session.balance=Asset(ScriptableObject.CreateInstance<Balance>(),"Baseline.asset");
             session.model=AssetDatabase.LoadAssetAtPath<GameObject>(Pack+"X Bot.fbx");
             if (!session.model.GetComponent<Animator>().isHuman) throw new System.Exception("Missing humanoid model");
-            session.clips=Motions();
+            ExtractAdventure();
+            session.clips=Motions().Concat(AdventureClips()).ToArray();
             var mask=new AvatarMask();
             foreach(var part in new[]{AvatarMaskBodyPart.Root,AvatarMaskBodyPart.LeftLeg,AvatarMaskBodyPart.RightLeg,AvatarMaskBodyPart.LeftFootIK,AvatarMaskBodyPart.RightFootIK})
                 mask.SetHumanoidBodyPartActive(part,false);

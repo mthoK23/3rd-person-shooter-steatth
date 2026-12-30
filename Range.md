@@ -51,3 +51,6 @@ This is a playtest baseline. Coverage targets gameplay rules and scenarios. Indi
 The run cycle previously displaced the hips nearly two metres forward before snapping back. Field > Refresh in-place clips now removes horizontal root translation from all eight generated clips without rebuilding the level or touching the source FBXs. Vertical pose changes remain baked so the body settles when dying. The rig uses the actual left and right strafe directions and clears the completed flag when starting the fall.
 
 Verified 27 EditMode and 25 PlayMode cases. On the shared character rig, walk, run, backpedal and both strafes showed 1.7 to 6.1 cm peak horizontal hip offset and at least 25 degrees of knee movement. The final fall hip height measured 25 cm. The supplied recording shows paused gameplay, so it could not establish whether a separate freeze persists after resuming.
+
+## Adventure extraction
+Field > Extract adventure and cover clips reads 22 Action Adventure FBXs plus Cover Idle and Gunplay. All 24 have separate humanoid .anim assets under Data/Adventure. Horizontal travel stays with the character controller. The standalone Gunplay clip retains the full performance for editing.
