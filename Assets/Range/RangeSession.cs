@@ -32,6 +32,7 @@ namespace Field
         Rig[] rigs;
         Traces traces;
         Lens lens;
+        public FieldOverlay Overlay { get; private set; }
         Station nearby;
         bool paused, debug;
         float aiMs,frameMs;
@@ -123,6 +124,16 @@ namespace Field
             SceneManager.LoadScene(gameObject.scene.name);
         }
 
+        public void ToggleOverlay()
+        {
+            if (!Overlay)
+            {
+                Overlay=view.gameObject.AddComponent<FieldOverlay>();
+                Overlay.Bind(Team,Player);
+            }
+            else Overlay.enabled=!Overlay.enabled;
+        }
+
         void Update()
         {
             var k=Keyboard.current;
@@ -131,6 +142,7 @@ namespace Field
                 if (k.escapeKey.wasPressedThisFrame) Pause(!paused);
                 if (k.f8Key.wasPressedThisFrame && Team.health.Alive)
                     Team.health.Invulnerable=!Team.health.Invulnerable;
+                if (k.f9Key.wasPressedThisFrame && Debug.isDebugBuild) ToggleOverlay();
                 if (k.f10Key.wasPressedThisFrame && Debug.isDebugBuild) debug=!debug;
                 if (k.backspaceKey.wasPressedThisFrame) { ResetLane(Lane); return; }
                 for(int i=0;i<Names.Length;i++)
@@ -194,7 +206,7 @@ namespace Field
                 if (GUI.Button(new(x-135,y-128,270,34),"Frame limit     "+cap+" fps"))
                     Application.targetFrameRate=cap=cap==60 ? 30 : 60;
                 lens.blur=blur=GUI.Toggle(new(x-130,y-78,250,30),blur,"   Camera motion blur");
-                GUI.Label(new(x-132,y-36,300,145),"F1  Range       F2  Vision       F3  Corners\nF4  Evidence   F5  Squad       F6  Yard\nF7  Load     F8  God mode     F10  Diagnostics\n\nC / Z    Crouch / prone      Q    Shoulder\n1 / 2  Equip   H  Holster   R  Reload   E  Use");
+                GUI.Label(new(x-132,y-36,300,145),"F1  Range       F2  Vision       F3  Corners\nF4  Evidence   F5  Squad       F6  Yard\nF7  Load     F8  God mode     F10  Diagnostics\nF9  Navigation and vision wireframe\nC / Z    Crouch / prone      Q    Shoulder\n1 / 2  Equip   H  Holster   R  Reload   E  Use");
                 if (GUI.Button(new(x-135,y+112,270,34),"Resume")) Pause(false);
                 return;
             }
@@ -226,6 +238,11 @@ namespace Field
                 }
             }
             if (awareness>0) Bar(x-awareness,36,awareness*2,4,awareness>=99 ? Color.red : Color.yellow);
+            if (Overlay && Overlay.enabled)
+            {
+                GUI.Box(new(14,h-74,382,58),"");
+                GUI.Label(new(24,h-70,375,50),"F9    NAV MESH     /     Vision limits   red · gold · blue\nWhite   steering     Purple   slot     Orange   memory");
+            }
             if (!debug) return;
             var f=Team.field;
             GUI.Box(new(10,10,450,88+rigs.Length*19),"");

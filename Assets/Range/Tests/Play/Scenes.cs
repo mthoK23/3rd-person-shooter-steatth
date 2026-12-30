@@ -31,6 +31,20 @@ namespace Field.Tests
                 Assert.LessOrEqual(range.Team.field.Paths,range.balance.pathsPerFrame);
                 if (lane==5 && SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
                     Capture(range.view);
+                if (lane==1 || lane==5)
+                {
+                    Assert.IsNull(range.Overlay);
+                    range.ToggleOverlay();
+                    Assert.Greater(range.Overlay.Triangles,0);
+                    var overlay=range.Overlay;
+                    if (SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
+                        Capture(range.view,"Wires"+lane);
+                    range.ToggleOverlay();
+                    Assert.False(overlay.enabled);
+                    range.ToggleOverlay();
+                    Assert.AreSame(overlay,range.Overlay);
+                    Assert.True(overlay.enabled);
+                }
             }
             RangeSession.Lane=5;
         }

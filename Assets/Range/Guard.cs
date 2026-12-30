@@ -11,6 +11,7 @@ namespace Field
         public readonly Awareness eye = new();
         public readonly Magazine weapon;
         public Vector3 Position => body.position;
+        public Vector3 SteeringTarget => agent.hasPath ? agent.steeringTarget : Position;
         public Vector3 Memory { get; private set; }
         public Role Task { get; private set; }
         public bool Busy { get; private set; }
