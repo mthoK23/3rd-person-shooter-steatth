@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00b5b06623827974f8c63d95d6804d8e, type: 3}
+  m_Name: Baseline
+  m_EditorClassIdentifier: Range::Field.Balance
+  pistol:
+    name: P9
+    size: 12
+    reserve: 60
+    damage: 40
+    quietShots: 16
+    interval: 0.21
+    reload: 1.25
+    spread: 0.003
+  rifle:
+    name: AR
+    size: 30
+    reserve: 150
+    damage: 28
+    quietShots: 0
+    interval: 0.095
+    reload: 1.65
+    spread: 0.009
+  guard:
+    name: Patrol
+    size: 12
+    reserve: 360
+    damage: 9
+    quietShots: 0
+    interval: 0.17
+    reload: 2.5
+    spread: 0.049
+  ranges: {x: 7, y: 18, z: 36}
+  halfAngles: {x: 68, y: 52, z: 27}
+  rates: {x: 81, y: 42, z: 19}
+  grace: 1.45
+  decay: 21
+  reportDelay: 0.85
+  radioRange: 29
+  walk: 4.6
+  sprint: 7.7
+  pathsPerFrame: 2

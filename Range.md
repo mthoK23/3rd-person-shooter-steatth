@@ -9,3 +9,6 @@ Guards operate on observed positions, one-shot sound stimuli and reports. The di
 
 ## Player and feedback
 Use keyboard and mouse with the Input System. CharacterController drives the capsule, the weapon checks both chest-to-muzzle and muzzle-to-target, and 32 recycled lines visualize fire. A masked humanoid mixer layers rifle actions over locomotion. Procedural adjustments cover stance and reload. Lens uses camera rotation for optional blur. The imported demo uses a cylinder as its weapon, so the range uses simple receivers with its material and reuses the trail shader. PlayMode now passes 15 cases, including obstructions, prop consumption and pool bounds.
+
+## Scene 01
+Open Assets/Scenes/Scene01.unity. The baked asset covers an isolated yard and five lanes. Field > Rebuild Scene 01 regenerates the scene from code and overwrites generated geometry. Edit Baseline.asset to tune detection, weapons and path limits. The first rendered smoke pass loaded all seven scenarios with expected guard counts and active agents. Weapon alignment needs follow-up.
