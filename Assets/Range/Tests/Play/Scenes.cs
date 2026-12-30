@@ -132,6 +132,53 @@ namespace Field.Tests
             RangeSession.Lane=5;
         }
 
+        [UnityTest] public IEnumerator InPlaceMotion()
+        {
+            RangeSession.Lane=0;
+            yield return SceneManager.LoadSceneAsync("Scene01");
+            yield return null;
+            var range=Object.FindAnyObjectByType<RangeSession>();
+            range.ReadInput=()=>default;
+            var actor=new GameObject("Motion test",typeof(Vital),typeof(Rig));
+            var rig=actor.GetComponent<Rig>();
+            var life=actor.GetComponent<Vital>();
+            rig.Bind(range.model,range.clips,range.upper,range.guardSuit,range.gun);
+            var animator=actor.GetComponentInChildren<Animator>();
+            var hip=animator.GetBoneTransform(HumanBodyBones.Hips);
+            var knee=animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
+            var velocities=new[]{Vector3.forward*2,Vector3.forward*5,Vector3.back*2,
+                                 Vector3.right*2,Vector3.left*2};
+            foreach(var velocity in velocities)
+            {
+                float start=Time.time, travel=0, flex=0;
+                Quaternion initial=knee.localRotation;
+                while(Time.time-start<1.65f)
+                {
+                    rig.Pose(velocity,0,0,false,range.Player.Gun,life);
+                    yield return null;
+                    Vector3 offset=actor.transform.InverseTransformPoint(hip.position);
+                    travel=Mathf.Max(travel,new Vector2(offset.x,offset.z).magnitude);
+                    if (Time.time-start<.25f) initial=knee.localRotation;
+                    else flex=Mathf.Max(flex,Quaternion.Angle(initial,knee.localRotation));
+                }
+                Debug.Log($"Motion {velocity} peak offset {travel:F3} m, knee swing {flex:F1} degrees");
+                Assert.Less(travel,.25f,"Root escaped controller "+velocity);
+                Assert.Greater(flex,5f,"Legs froze "+velocity);
+            }
+            life.Damage(100);
+            float end=Time.time+range.clips[7].length+.4f;
+            while(Time.time<end)
+            {
+                rig.Pose(default,0,0,false,range.Player.Gun,life);
+                yield return null;
+            }
+            Debug.Log($"Final hip {hip.position}");
+            Assert.That(hip.position.y,Is.InRange(.01f,.45f));
+            Assert.Less(new Vector2(hip.position.x,hip.position.z).magnitude,.4f);
+            Object.Destroy(actor);
+            RangeSession.Lane=5;
+        }
+
         static void Capture(Camera view,string name="RangePreview")
         {
             var old=RenderTexture.active;

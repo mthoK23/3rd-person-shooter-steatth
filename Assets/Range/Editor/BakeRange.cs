@@ -39,13 +39,34 @@ namespace Field.Editor
             if (!clip.humanMotion) throw new System.Exception("Invalid motion "+name);
             var copy=Object.Instantiate(clip);
             copy.name=name;
+            bool fall=name=="walking to dying";
+            // The controller owns travel. Keep vertical motion, including the fall.
+            foreach (var binding in AnimationUtility.GetCurveBindings(copy))
+            {
+                if (binding.propertyName!="RootT.x" && binding.propertyName!="RootT.z") continue;
+                AnimationUtility.SetEditorCurve(copy,binding,AnimationCurve.Constant(0,clip.length,0));
+            }
             var settings=AnimationUtility.GetAnimationClipSettings(copy);
-            settings.loopTime=name!="walking to dying";
-            settings.keepOriginalPositionXZ=true;
-            settings.loopBlendPositionXZ=true;
+            settings.loopTime=!fall;
+            settings.loopBlend=!fall;
+            settings.keepOriginalPositionXZ=false;
+            settings.loopBlendPositionXZ=false;
+            settings.keepOriginalPositionY=true;
+            settings.loopBlendPositionY=true;
+            settings.keepOriginalOrientation=true;
             settings.loopBlendOrientation=true;
             AnimationUtility.SetAnimationClipSettings(copy,settings);
             return Asset(copy,name+".anim");
+        }
+
+        static AnimationClip[] Motions() =>
+            new[]{"rifle aiming idle","walking","rifle run","walking backwards","strafe","strafe (2)","firing rifle","walking to dying"}.Select(Clip).ToArray();
+
+        [MenuItem("Field/Refresh in-place clips")]
+        public static void RefreshMotion()
+        {
+            Motions();
+            AssetDatabase.SaveAssets();
         }
 
         [MenuItem("Field/Rebuild Scene 01")]
@@ -59,7 +80,7 @@ namespace Field.Editor
             if (!session.balance) session.balance=Asset(ScriptableObject.CreateInstance<Balance>(),"Baseline.asset");
             session.model=AssetDatabase.LoadAssetAtPath<GameObject>(Pack+"X Bot.fbx");
             if (!session.model.GetComponent<Animator>().isHuman) throw new System.Exception("Missing humanoid model");
-            session.clips=new[]{"rifle aiming idle","walking","rifle run","walking backwards","strafe","strafe (2)","firing rifle","walking to dying"}.Select(Clip).ToArray();
+            session.clips=Motions();
             var mask=new AvatarMask();
             foreach(var part in new[]{AvatarMaskBodyPart.Root,AvatarMaskBodyPart.LeftLeg,AvatarMaskBodyPart.RightLeg,AvatarMaskBodyPart.LeftFootIK,AvatarMaskBodyPart.RightFootIK})
                 mask.SetHumanoidBodyPartActive(part,false);

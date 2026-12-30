@@ -43,3 +43,8 @@ The encounter test verifies delayed firing, loss of sight, no continued firing a
 
 ## Remaining validation
 This is a playtest baseline. Coverage targets gameplay rules and scenarios. Individual helpers and rendering callbacks do not each have two isolated unit cases. Profile a 1080p development build at both caps on target hardware before accepting frame pacing. The camera blur approximates rotation. Crouch, prone, reload and grip alignment need hands-on tuning. Tactical roles rotate and reserve alternatives, without explicit pairwise slot trading. The greybox uses static obstructions. No mission progression, audio pack, dedicated hiding containers or Scene 02 are included.
+
+## In-place animation correction
+The run cycle previously displaced the hips nearly two metres forward before snapping back. Field > Refresh in-place clips now removes horizontal root translation from all eight generated clips without rebuilding the level or touching the source FBXs. Vertical pose changes remain baked so the body settles when dying. The rig uses the actual left and right strafe directions and clears the completed flag when starting the fall.
+
+Verified 27 EditMode and 25 PlayMode cases. On the shared character rig, walk, run, backpedal and both strafes showed 1.7 to 6.1 cm peak horizontal hip offset and at least 25 degrees of knee movement. The final fall hip height measured 25 cm. The supplied recording shows paused gameplay, so it could not establish whether a separate freeze persists after resuming.

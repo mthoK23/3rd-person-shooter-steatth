@@ -65,7 +65,7 @@ namespace Field
             var local=transform.InverseTransformDirection(velocity);
             local.y=0;
             int clip=local.magnitude<.18f ? 0 : Mathf.Abs(local.x)>Mathf.Abs(local.z) ?
-                (local.x<0 ? 4 : 5) : local.z<0 ? 3 : local.z>3.25f ? 2 : 1;
+                (local.x<0 ? 5 : 4) : local.z<0 ? 3 : local.z>3.25f ? 2 : 1;
             for(int i=0;i<6;i++)
             {
                 motion.SetInputWeight(i,Mathf.Lerp(motion.GetInputWeight(i),i==clip ? 1 : 0,blend));
@@ -75,6 +75,7 @@ namespace Field
             {
                 dead=true;
                 death.SetTime(0);
+                death.SetDone(false);
                 barrel.gameObject.SetActive(false);
             }
             dying=Mathf.MoveTowards(dying,dead ? 1 : 0,dt*7);
