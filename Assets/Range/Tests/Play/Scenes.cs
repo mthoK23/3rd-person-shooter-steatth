@@ -21,6 +21,7 @@ namespace Field.Tests
                 var range=Object.FindAnyObjectByType<RangeSession>();
                 Assert.AreEqual(counts[lane],range.Team.guards.Count);
                 Assert.AreEqual(100,range.Team.health.HP);
+                Assert.False(range.Team.health.Invulnerable);
                 Assert.Zero(range.Team.evidence.Count);
                 Assert.AreEqual(12,range.Player.Gun.Loaded);
                 Assert.AreEqual(counts[lane]+1,Object.FindObjectsByType<Rig>().Length);
@@ -70,6 +71,7 @@ namespace Field.Tests
             var range=Object.FindAnyObjectByType<RangeSession>();
             range.ReadInput=()=>default;
             var team=range.Team;
+            team.health.Invulnerable=true;
             var guard=team.guards[0];
             var player=team.target;
             player.enabled=false;
@@ -87,6 +89,7 @@ namespace Field.Tests
             until=Time.time+1;
             while(guard.weapon.Loaded==12 && Time.time<until) yield return null;
             Assert.Less(guard.weapon.Loaded,12);
+            Assert.AreEqual(100,team.health.HP);
             var last=guard.Memory;
             var wall=GameObject.CreatePrimitive(PrimitiveType.Cube);
             wall.transform.position=last+Vector3.up*2+Vector3.forward*2;

@@ -11,9 +11,12 @@ Open **Assets/Scenes/Scene01.unity** in Unity 6000.4.4f1 and press Play. Click t
 | F5 | Five guards, reporting and coordinated combat |
 | F6 | Integrated yard with seven guards |
 | F7 | Same yard at the configured stress count, initially 16 |
+| F8 | Toggle player god mode while alive, including during pause |
 | F10 | Editor or development diagnostics |
 | Backspace | Reset the current station, including after death |
 | Escape | Pause, change frame cap or toggle camera blur |
+
+God mode starts off on every lane load or reset. It blocks incoming damage and hit reactions while preserving current HP. Guards still see, pursue and fire at you. Ammunition and suppressor wear work normally. Look for GOD MODE above the weapon panel.
 
 Move with WASD, hold Shift to sprint, toggle crouch with C and prone with Z. Use Q for shoulder swap, right mouse to aim and left mouse to fire. Equip the pistol with 1 and automatic rifle with 2. R reloads. The pistol starts with 16 suppressed shots. Use E beside a mint supply box, amber noise source or red sabotage switch. Resupply applies to the equipped weapon.
 

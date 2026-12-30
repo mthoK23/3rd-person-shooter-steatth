@@ -126,6 +126,8 @@ namespace Field
             if (k!=null)
             {
                 if (k.escapeKey.wasPressedThisFrame) Pause(!paused);
+                if (k.f8Key.wasPressedThisFrame && Team.health.Alive)
+                    Team.health.Invulnerable=!Team.health.Invulnerable;
                 if (k.f10Key.wasPressedThisFrame && Debug.isDebugBuild) debug=!debug;
                 if (k.backspaceKey.wasPressedThisFrame) { ResetLane(Lane); return; }
                 for(int i=0;i<Names.Length;i++)
@@ -180,13 +182,14 @@ namespace Field
         {
             if (Player==null) return;
             float w=Screen.width,h=Screen.height,x=w/2,y=h/2;
+            if (Team.health.Invulnerable) GUI.Box(new(w-208,h-117,176,25),"F8   /   GOD MODE");
             if (paused)
             {
                 GUI.Box(new(x-170,y-175,340,350),"FIELD   /   GRAPHICS");
                 if (GUI.Button(new(x-135,y-128,270,34),"Frame limit     "+cap+" fps"))
                     Application.targetFrameRate=cap=cap==60 ? 30 : 60;
                 lens.blur=blur=GUI.Toggle(new(x-130,y-78,250,30),blur,"   Camera motion blur");
-                GUI.Label(new(x-132,y-36,300,145),"F1  Range       F2  Vision       F3  Corners\nF4  Evidence   F5  Squad       F6  Yard\nF7  Load         F10  Diagnostics\n\nC / Z    Crouch / prone      Q    Shoulder\n1 / 2     Weapons    R    Reload    E    Use");
+                GUI.Label(new(x-132,y-36,300,145),"F1  Range       F2  Vision       F3  Corners\nF4  Evidence   F5  Squad       F6  Yard\nF7  Load     F8  God mode     F10  Diagnostics\n\nC / Z    Crouch / prone      Q    Shoulder\n1 / 2     Weapons    R    Reload    E    Use");
                 if (GUI.Button(new(x-135,y+112,270,34),"Resume")) Pause(false);
                 return;
             }

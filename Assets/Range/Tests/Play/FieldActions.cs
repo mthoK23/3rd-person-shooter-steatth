@@ -25,6 +25,29 @@ namespace Field.Tests
             Object.DestroyImmediate(prop);
         }
 
+        [TestCase(10)]
+        [TestCase(1000)]
+        public void GodModePreservesHealthAndSuppressesHits(int damage)
+        {
+            var player=squad.health;
+            player.Damage(20);
+            var lastHit=player.HitAt;
+            int impacts=0;
+            player.Impact+=()=>impacts++;
+            player.Invulnerable=true;
+            player.Damage(damage);
+            Assert.AreEqual(80,player.HP);
+            Assert.AreEqual(lastHit,player.HitAt);
+            Assert.Zero(impacts);
+            var enemy=prop.AddComponent<Vital>();
+            enemy.Damage(damage);
+            Assert.Less(enemy.HP,100);
+            player.Invulnerable=false;
+            player.Damage(damage);
+            Assert.AreEqual(Mathf.Max(0,80-damage),player.HP);
+            Assert.AreEqual(1,impacts);
+        }
+
         [TestCase(.4f,true),TestCase(4,true),TestCase(12,false)]
         public void Obstruction(float z,bool blocked)
         {
