@@ -102,3 +102,5 @@ Female Peek And Aim supplies frames 16–34 of each mirrored upper-body transiti
 
 ## Final recovery checks
 The first interruption fixture found a helper could leave for a search point while waiting for its report. The helper now holds its reservation in place until the report completes or an interrupt arrives. Tests cover blocked and dead targets, duplicate starts, interruption by damage, alert retention, timed and assisted waking, both camera shoulders, and a single hip-fire press. Rechecked 36 PlayMode and 54 EditMode cases in the isolated project. Timed recovery uses accelerated test settings and validates the 180-second default separately. Scene 02 remains untouched.
+
+Crouch speed is now adjustable on Baseline. At full input, 2.95 m/s closes on a 1.65 m/s patrol by 1.30 m/s. Aiming retains the 70 percent movement multiplier.

@@ -25,6 +25,7 @@ namespace Field
         [Range(1,2)] public float grace = 1.95f;
         [Range(0,1)] public float glanceDelay=.35f;
         public float decay = 21, reportDelay = .85f, radioRange = 29, walk = 4.6f, sprint = 7.7f;
+        [Min(.1f)] public float crouchSpeed=2.95f;
         [Range(1,6)] public int pathsPerFrame = 2;
         [Header("Close quarters")]
         [Range(1,2.5f)] public float reach=1.8f;

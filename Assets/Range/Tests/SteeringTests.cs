@@ -6,6 +6,23 @@ namespace Field.Tests
     public sealed class SteeringTests
     {
         [TestCase(30),TestCase(60)]
+        public void CrouchClosesOnPatrolWithoutReachingWalkSpeed(int fps)
+        {
+            var tuning=ScriptableObject.CreateInstance<Balance>();
+            try
+            {
+                var steering=new Steering(0);
+                float gap=5, dt=1f/fps;
+                for(int i=0;i<3*fps;i++)
+                    gap+=(1.65f-steering.Travel(Vector3.forward,tuning.crouchSpeed,dt).z)*dt;
+                Assert.That(gap,Is.InRange(.9f,tuning.reach));
+                Assert.Less(tuning.crouchSpeed,tuning.walk);
+                Assert.Greater(tuning.crouchSpeed*.7f,1.65f);
+            }
+            finally { Object.DestroyImmediate(tuning); }
+        }
+
+        [TestCase(30),TestCase(60)]
         public void HeadingIsContinuous(int fps)
         {
             var turn=new Steering(359);

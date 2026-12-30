@@ -49,6 +49,7 @@ MonoBehaviour:
   radioRange: 29
   walk: 4.6
   sprint: 7.7
+  crouchSpeed: 2.95
   pathsPerFrame: 2
   reach: 1.8
   counterReach: 1.25

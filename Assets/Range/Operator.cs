@@ -124,7 +124,7 @@ namespace Field
             pitch=Mathf.Clamp(pitch-delta.y,-60,66);
             var heading=Quaternion.Euler(0,yaw,0);
             var move=heading*Vector3.ClampMagnitude(axes,1);
-            float speed=Stance==2 ? 1.05f : Stance==1 ? 2.1f : run ? squad.tuning.sprint : squad.tuning.walk;
+            float speed=Stance==2 ? 1.05f : Stance==1 ? squad.tuning.crouchSpeed : run ? squad.tuning.sprint : squad.tuning.walk;
             bool trigger=!Holstered && (slot==1 ? input.held : input.press);
             Vector3 forward=heading*Vector3.forward;
             steering.Probe(Position,forward,move,!run && Stance!=2);
