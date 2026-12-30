@@ -156,6 +156,7 @@ namespace Field
             }
             if (squad.evidence.Count==0 || engaged || Reporting) return;
             var item=squad.evidence[scan++ % squad.evidence.Count];
+            if (item.type!=Signal.Unconscious && seen.Contains(item.id)) return;
             if (Cone(item.point)<0 || !Clear(item.point+Vector3.up*.35f)) return;
             if (item.type==Signal.Unconscious) ConsiderAid(item,now);
             if (!seen.Add(item.id)) return;
@@ -241,8 +242,16 @@ namespace Field
                 if (r.type==Signal.Contact) contactSent=true;
                 pending=null;
             }
-            if (aid!=null && !wait && !Reporting && Assist(now,dt)) return;
-            if (fight && squad.close.Start(this,false)) return;
+            if (aid!=null)
+            {
+                if (wait || Reporting)
+                {
+                    agent.isStopped=true;
+                    return;
+                }
+                if (Assist(now,dt)) return;
+            }
+            if (fight && (Position-Memory).sqrMagnitude<4 && squad.close.Start(this,false)) return;
             bool glance=!Busy && (eye.Visible || now-lastSeen<.65f);
             agent.isStopped=wait || glance || now<pause;
             if (!agent.isStopped) Plan(now,fight);

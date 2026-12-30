@@ -96,6 +96,42 @@ namespace Field.Tests
             finally { focus.Stop(); }
         }
 
+        [TestCase(false), TestCase(true)]
+        public void ValidateApproach(bool obstacle)
+        {
+            var g=s.guards[0];
+            var actor=g.life.transform;
+            Assert.True(g.life.GetComponent<NavMeshAgent>().Warp(Vector3.forward*1.4f));
+            actor.rotation=Quaternion.Euler(0,180,0);
+            Assert.False(s.close.Start(g,true));
+            actor.rotation=Quaternion.identity;
+            if (obstacle)
+            {
+                var wall=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                wall.transform.SetParent(root.transform);
+                wall.transform.position=Vector3.forward*.7f+Vector3.up;
+                wall.transform.localScale=new(2,2,.1f);
+                Physics.SyncTransforms();
+                Assert.IsNull(s.close.Candidate());
+                Assert.False(s.close.Start(g,true));
+                Object.DestroyImmediate(wall);
+            }
+            else
+            {
+                g.life.Damage(100);
+                Assert.IsNull(s.close.Candidate());
+                Assert.False(s.close.Start(g,true));
+                return;
+            }
+            Assert.True(s.close.Start(g,true));
+            Assert.False(s.close.Start(g,true));
+            s.health.Damage(1);
+            s.close.Tick();
+            Assert.False(s.close.Locked);
+            Assert.True(g.life.Ready && s.health.Ready);
+            Assert.Zero(s.evidence.Count);
+        }
+
         [TestCase(10), TestCase(100)]
         public void Interrupt(int damage)
         {

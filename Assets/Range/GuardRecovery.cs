@@ -59,6 +59,7 @@ namespace Field
         void ConsiderAid(Report item,float now)
         {
             if (aid!=null || engaged || eye.Visible || weapon.Loading || now<avoidAidUntil) return;
+            if (Busy && eye.Alert && !seen.Contains(item.id) && Task==Role.Engage) return;
             foreach(var ally in squad.guards)
             {
                 if (ally.evidenceId!=item.id || ally.helper!=null ||

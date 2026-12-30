@@ -12,15 +12,23 @@ Open **Assets/Scenes/Scene01.unity** in Unity 6000.4.4f1 and press Play. Click t
 | F6 | Integrated yard with seven guards |
 | F7 | Same yard at the configured stress count, initially 16 |
 | F8 | Toggle player god mode while alive, including during pause |
+| F9 | Navigation and vision wireframe in the editor or development build |
 | F10 | Editor or development diagnostics |
+| F11 | Close quarters and assisted recovery |
 | Backspace | Reset the current station, including after death |
 | Escape | Pause, change frame cap or toggle camera blur |
 
 God mode starts off on every lane load or reset. It blocks incoming damage and hit reactions while preserving current HP. Guards still see, pursue and fire at you. Ammunition and suppressor wear work normally. Look for GOD MODE above the weapon panel.
 
-Move with WASD, hold Shift to sprint, toggle crouch with C and prone with Z. Use Q for shoulder swap, right mouse to aim and left mouse to fire. Equip the pistol with 1 and automatic rifle with 2. R reloads. The pistol starts with 16 suppressed shots. Use E beside a mint supply box, amber noise source or red sabotage switch. Resupply applies to the equipped weapon.
+Move with WASD, hold Shift to sprint, toggle crouch with C and prone with Z. Use Q for shoulder swap, right mouse to aim and left mouse to fire. Equip the pistol with 1 and automatic rifle with 2. R reloads manually. H holsters or draws. F starts a takedown when prompted. The pistol starts with 16 suppressed shots. Use E beside a mint supply box, amber noise source or red sabotage switch. Resupply applies to the equipped weapon.
 
 Watch the top meter for the strongest suspicion. A red meter and exclamation indicate confirmation. Duck fully behind a solid barrier before the reaction window closes. F10 shows each guard’s zone, retained strikes, unsuccessful checks, long-term alert, pending radio and reserved position. AI milliseconds and allocation bytes cover the squad update only. Path counts refer to explicit tactical path calls. These counters exclude rendering, animation, other scripts and internal engine jobs.
+
+## Close-quarters playtest
+1. Press F11, crouch with C, walk behind the near patrol and press F within 1.8 m. This requires a clear approach and a conscious target. Prone grabs are disabled.
+2. Move away while the two other guards return. They need a sighting or a report to investigate. One witness can claim the recovery. Damage or a visible threat interrupts the helper. F10 shows Assist during approach and RevivingAlly during the nudge.
+3. To test enemy initiation, leave F8 off. Let a guard confirm you and close within 1.25 m after grace. Backspace resets without waiting for the three-minute timer.
+4. In F3 face a tall wall near its end. Hold right mouse for the open shoulder and a sustained peek. Tap left mouse alone for quick fire. Low cover uses the separate rise animation.
 
 ## Rule layer
 Balance holds baseline tuning. Magazine commits reloads once, including a cancellation on the commit frame. Awareness distinguishes line of sight, confirmation and permanent local alert. A continuous incident earns one strike after sustained loss. X Bot imports as a humanoid model without animation, the Shooter Pack files as separate humanoid motion sources.
@@ -91,3 +99,6 @@ F11 selects a dedicated lane. Approach the nearest patrol from behind and press 
 The five states are shared by health, player control, AI and animation. The ground pose, collapse, shortened rise and lower-body nudge are driven by action time. Downed allies create visible, reportable evidence. Only one guard can reserve a rescue. Close-quarters ranges, durations and crouch exposure are on Data/Baseline.asset. Outside the nearest band a low profile reduces initial exposure to 78 percent of the previous value for routine patrols. Close-range rates and confirmed grace remain intact.
 
 Female Peek And Aim supplies frames 16–34 of each mirrored upper-body transition. Focused aim holds at the steady pose and fire blends to the Shooter clip. Hip-fire accelerates the peek. Low barriers continue to use Gunplay. 54 EditMode and 33 PlayMode checks passed including Scene 01 player initiation, ally discovery, messaging, assisted recovery, enemy initiation and timed player recovery with a shortened test clock.
+
+## Final recovery checks
+The first interruption fixture found a helper could leave for a search point while waiting for its report. The helper now holds its reservation in place until the report completes or an interrupt arrives. Tests cover blocked and dead targets, duplicate starts, interruption by damage, alert retention, timed and assisted waking, both camera shoulders, and a single hip-fire press. Rechecked 36 PlayMode and 54 EditMode cases in the isolated project. Timed recovery uses accelerated test settings and validates the 180-second default separately. Scene 02 remains untouched.

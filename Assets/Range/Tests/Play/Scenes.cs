@@ -306,6 +306,7 @@ namespace Field.Tests
                 Assert.Greater(sign*range.Player.Shoulder,.9f);
                 Assert.Greater(sign*range.Player.Lean,.9f);
                 Assert.AreEqual(1,motor.GetComponent<Rig>().Peek,.01f);
+                Assert.AreEqual(12-(sign==1 ? 1 : 0),range.Player.Gun.Loaded);
                 if (SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
                     Capture(range.view,"Corner"+sign);
                 int rounds=range.Player.Gun.Loaded;
@@ -319,6 +320,19 @@ namespace Field.Tests
                 input.move=default;
                 yield return new WaitForSeconds(.3f);
             }
+            input=default;
+            yield return new WaitForSeconds(.4f);
+            motor.enabled=false;
+            motor.transform.position=start+Vector3.right*1.72f;
+            motor.enabled=true;
+            yield return new WaitForSeconds(.28f);
+            int before=range.Player.Gun.Loaded;
+            input=new Commands { press=true };
+            yield return null;
+            input=default;
+            yield return new WaitForSeconds(.2f);
+            Assert.AreEqual(before-1,range.Player.Gun.Loaded);
+            Assert.False(range.Player.Aiming);
             RangeSession.Lane=5;
         }
 
@@ -398,6 +412,56 @@ namespace Field.Tests
             Assert.False(victim.eye.Alert);
             Assert.Zero(team.evidence.Count);
             RangeSession.Lane=5;
+        }
+
+        [UnityTest] public IEnumerator InterruptedAidAndNaturalWake()
+        {
+            RangeSession.Lane=7;
+            yield return SceneManager.LoadSceneAsync("Scene01");
+            yield return null;
+            var range=Object.FindAnyObjectByType<RangeSession>();
+            range.ReadInput=()=>default;
+            var team=range.Team;
+            var victim=team.guards[0];
+            var helper=team.guards[1];
+            victim.eye.Evidence(true);
+            Place(team.target,victim.Position-Vector3.forward*1.3f);
+            var previous=team.tuning.sleepTime;
+            try
+            {
+                team.tuning.sleepTime=8;
+                Assert.True(team.close.Start(victim,true));
+                yield return new WaitForSeconds(1);
+                Assert.AreEqual(Condition.Unconscious,victim.life.State);
+                Place(team.target,new Vector3(0,.04f,35));
+                team.Noise(victim.Position,.5f);
+                Assert.False(victim.Reporting);
+                Assert.False(victim.Busy);
+                Assert.IsNull(team.field.Slot(victim.id));
+                float until=Time.time+5;
+                Assert.True(team.guards[2].life.GetComponent<NavMeshAgent>().Warp(new Vector3(22,0,35)));
+                var nav=helper.life.GetComponent<NavMeshAgent>();
+                Assert.True(nav.Warp(victim.Position+Vector3.forward*1.13f));
+                while(helper.life.State!=Condition.RevivingAlly && Time.time<until)
+                {
+                    helper.life.transform.rotation=Quaternion.Euler(0,180,0);
+                    yield return null;
+                }
+                Assert.AreEqual(Condition.RevivingAlly,helper.life.State,
+                    $"Busy {helper.Busy} helping {helper.Helping?.id} distance {Vector3.Distance(helper.Position,victim.Position)} alert {helper.eye.Alert}");
+                helper.life.Damage(10);
+                Assert.IsNull(helper.Helping);
+                Assert.True(helper.life.Ready);
+                Assert.AreEqual(Condition.Unconscious,victim.life.State);
+                Assert.True(nav.Warp(new Vector3(-22,0,35)));
+                until=Time.time+10;
+                while(!victim.life.Ready && Time.time<until) yield return null;
+                Assert.True(victim.life.Ready);
+                Assert.True(victim.eye.Alert);
+                Assert.Zero(team.evidence.Count);
+                Assert.AreEqual(100,victim.life.HP);
+            }
+            finally { team.tuning.sleepTime=previous; RangeSession.Lane=5; }
         }
 
         [UnityTest] public IEnumerator GuardCounter()

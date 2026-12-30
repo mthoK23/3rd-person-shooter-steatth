@@ -13,7 +13,7 @@ namespace Field
         Guard paired;
         Vector3 start, anchor, direction;
         Quaternion from, targetFrom;
-        float immunity;
+        float immunity, releaseGap;
         public bool Locked => paired!=null;
 
         public CloseCombat(Squad squad)
@@ -71,6 +71,7 @@ namespace Field
             victim=playerStarts ? g.life : team.health;
             paired=g;
             g.Suspend();
+            releaseGap=Mathf.Clamp(Vector3.Distance(attacker.transform.position,victim.transform.position),.68f,1.06f);
             start=attacker.transform.position;
             anchor=victim.transform.position;
             direction=Vector3.ProjectOnPlane(anchor-start,Vector3.up).normalized;
@@ -85,13 +86,13 @@ namespace Field
         {
             if (Locked)
             {
-                if (!attacker.Alive || !victim.Alive || attacker.HitAt>attacker.Started || victim.HitAt>victim.Started)
+                if (!attacker.Alive || !victim.Alive || attacker.HitAt>=attacker.Started || victim.HitAt>=victim.Started)
                     Finish(false);
                 else
                 {
                     float t=attacker.Progress;
                     float blend=Mathf.SmoothStep(0,1,t/.21f);
-                    float gap=Mathf.Lerp(.42f,.75f,Mathf.SmoothStep(0,1,(t-.8f)/.2f));
+                    float gap=Mathf.Lerp(.29f,releaseGap,Mathf.SmoothStep(0,1,(t-.76f)/.24f));
                     var pos=Vector3.Lerp(start,anchor-direction*gap,blend);
                     pos.y=start.y;
                     var face=Quaternion.LookRotation(direction);
