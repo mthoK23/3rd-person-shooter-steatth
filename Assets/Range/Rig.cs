@@ -20,6 +20,7 @@ namespace Field
         {
             animator=Instantiate(model,transform,false).GetComponent<Animator>();
             animator.applyRootMotion=false;
+            animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
             foreach(var skin in animator.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
                 var materials=skin.sharedMaterials;
@@ -37,7 +38,7 @@ namespace Field
             receiver.layer=2;
             receiver.GetComponent<Renderer>().sharedMaterial=gun;
             barrel=receiver.transform;
-            barrel.SetParent(transform);
+            barrel.SetParent(hand,true);
             var grip=Instantiate(receiver,barrel).transform;
             grip.localPosition=new(0,-.75f,-.31f);
             grip.localScale=new(.8f,1.1f,.21f);
@@ -87,7 +88,7 @@ namespace Field
             prone=Mathf.Lerp(prone,stance==2 ? 1 : 0,blend);
             load=Mathf.Lerp(load,gun.Loading ? 1 : 0,blend);
             hit=Mathf.Clamp01(1-(Time.time-health.HitAt)*5);
-            barrel.localScale=new(.075f,.1f,gun.spec.quietShots>0 ? .29f : .68f);
+            barrel.localScale=new Vector3(.075f,.1f,gun.spec.quietShots>0 ? .29f : .68f)/hand.lossyScale.x;
         }
 
         void LateUpdate()
@@ -103,7 +104,7 @@ namespace Field
             }
             spine.Rotate(axis,pitch*.78f+13*crouch-22*prone+load*19-hit*12-fire*3,Space.World);
             Quaternion facing=transform.rotation*Quaternion.Euler(pitch+load*28-fire*5,0,0);
-            barrel.SetPositionAndRotation(hand.position+facing*new Vector3(0,.055f,barrel.localScale.z*.3f),facing);
+            barrel.SetPositionAndRotation(hand.position+facing*new Vector3(0,.055f,barrel.lossyScale.z*.3f),facing);
         }
 
         void OnDestroy()

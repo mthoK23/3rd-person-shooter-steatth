@@ -12,3 +12,6 @@ Use keyboard and mouse with the Input System. CharacterController drives the cap
 
 ## Scene 01
 Open Assets/Scenes/Scene01.unity. The baked asset covers an isolated yard and five lanes. Field > Rebuild Scene 01 regenerates the scene from code and overwrites generated geometry. Edit Baseline.asset to tune detection, weapons and path limits. The first rendered smoke pass loaded all seven scenarios with expected guard counts and active agents. Weapon alignment needs follow-up.
+
+## Visual and input checks
+A rendered preview revealed a detached weapon. The receiver now follows the hand hierarchy and the animator updates off camera. Device event injection missed a key in the batch editor. Separated device polling from commands, then drove the actual operator in PlayMode and checked crouch, prone, weapon swap, movement, aim and fire. Reviewed rendered standing, crouch and crawl frames. 17 PlayMode cases passed. Physical keyboard and mouse feel still need human validation.

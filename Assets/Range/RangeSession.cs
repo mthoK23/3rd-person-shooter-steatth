@@ -7,6 +7,7 @@ namespace Field
 {
     public sealed class RangeSession : MonoBehaviour
     {
+        public System.Func<Commands> ReadInput=Commands.Read;
         public Balance balance;
         public NavMeshData surface;
         public Camera view;
@@ -127,7 +128,7 @@ namespace Field
             }
             if (paused || !Team.health.Alive) return;
             float now=Time.time, dt=Time.deltaTime;
-            Player.Tick(now,dt);
+            Player.Tick(now,dt,ReadInput());
             nearby=null;
             float best=5;
             foreach(var station in stations)

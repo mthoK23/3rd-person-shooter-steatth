@@ -3,6 +3,30 @@ using UnityEngine.InputSystem;
 
 namespace Field
 {
+    public struct Commands
+    {
+        public Vector3 move;
+        public Vector2 look;
+        public bool crouch, prone, shoulder, sprint, pistol, rifle, reload, aim, press, held;
+
+        public static Commands Read()
+        {
+            var k=Keyboard.current;
+            var m=Mouse.current;
+            if (k==null || m==null) return default;
+            return new Commands
+            {
+                move=new Vector3(k.dKey.ReadValue()-k.aKey.ReadValue(),0,k.wKey.ReadValue()-k.sKey.ReadValue()),
+                look=m.delta.ReadValue(), aim=m.rightButton.isPressed,
+                held=m.leftButton.isPressed, press=m.leftButton.wasPressedThisFrame,
+                crouch=k.cKey.wasPressedThisFrame, prone=k.zKey.wasPressedThisFrame,
+                shoulder=k.qKey.wasPressedThisFrame, sprint=k.leftShiftKey.isPressed,
+                pistol=k.digit1Key.wasPressedThisFrame, rifle=k.digit2Key.wasPressedThisFrame,
+                reload=k.rKey.wasPressedThisFrame
+            };
+        }
+    }
+
     public sealed class Operator
     {
         readonly CharacterController motor;
@@ -26,24 +50,21 @@ namespace Field
             gear=new[]{new Magazine(team.tuning.pistol),new Magazine(team.tuning.rifle)};
         }
 
-        public void Tick(float now,float dt)
+        public void Tick(float now,float dt,Commands input)
         {
-            var k=Keyboard.current;
-            var mouse=Mouse.current;
-            if (k==null || mouse==null) return;
-            if (k.cKey.wasPressedThisFrame) Stance=Stance==1 ? 0 : 1;
-            if (k.zKey.wasPressedThisFrame) Stance=Stance==2 ? 0 : 2;
-            if (k.qKey.wasPressedThisFrame) side=-side;
-            var axes=new Vector3(k.dKey.ReadValue()-k.aKey.ReadValue(),0,k.wKey.ReadValue()-k.sKey.ReadValue());
-            bool run=k.leftShiftKey.isPressed && axes.sqrMagnitude>0 && Stance==0;
-            int desired=k.digit1Key.wasPressedThisFrame ? 0 : k.digit2Key.wasPressedThisFrame ? 1 : slot;
+            if (input.crouch) Stance=Stance==1 ? 0 : 1;
+            if (input.prone) Stance=Stance==2 ? 0 : 2;
+            if (input.shoulder) side=-side;
+            var axes=input.move;
+            bool run=input.sprint && axes.sqrMagnitude>0 && Stance==0;
+            int desired=input.pistol ? 0 : input.rifle ? 1 : slot;
             Gun.Tick(now,run || desired!=slot);
             if (desired!=slot) { slot=desired; swap=now+.15f; }
-            if (!run && k.rKey.wasPressedThisFrame) Gun.Reload(now);
-            Aiming=!run && mouse.rightButton.isPressed && !Gun.Loading;
+            if (!run && input.reload) Gun.Reload(now);
+            Aiming=!run && input.aim && !Gun.Loading;
             float blend=1-Mathf.Exp(-17*dt);
             zoom=Mathf.Lerp(zoom,Aiming ? 1 : 0,blend);
-            Vector2 delta=mouse.delta.ReadValue()*Mathf.Lerp(.12f,.067f,zoom);
+            Vector2 delta=input.look*Mathf.Lerp(.12f,.067f,zoom);
             yaw+=delta.x;
             pitch=Mathf.Clamp(pitch-delta.y,-60,66);
             var heading=Quaternion.Euler(0,yaw,0);
@@ -54,7 +75,7 @@ namespace Field
             motor.center=Vector3.up*(motor.height*.5f);
             vertical=motor.isGrounded ? -2 : Mathf.Max(-20,vertical-22*dt);
             motor.Move((move*speed*(Aiming ? .7f : 1)+Vector3.up*vertical)*dt);
-            bool trigger=slot==1 ? mouse.leftButton.isPressed : mouse.leftButton.wasPressedThisFrame;
+            bool trigger=slot==1 ? input.held : input.press;
             if (Aiming || trigger || now<ShotUntil+.22f) body.rotation=heading;
             else if (move.sqrMagnitude>0) body.rotation=Quaternion.RotateTowards(body.rotation,Quaternion.LookRotation(move),dt*960);
             kick=Mathf.MoveTowards(kick,0,dt*9);
