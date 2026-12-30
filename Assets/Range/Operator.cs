@@ -1,0 +1,109 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Field
+{
+    public sealed class Operator
+    {
+        readonly CharacterController motor;
+        readonly Transform body;
+        readonly Camera view;
+        readonly Squad squad;
+        readonly Magazine[] gear;
+        int slot;
+        float yaw, pitch=9, side=1, zoom, kick, vertical, swap;
+        public Magazine Gun => gear[slot];
+        public bool Aiming { get; private set; }
+        public float HitUntil, ShotUntil, EmptyUntil;
+        public int Stance { get; private set; }
+        public float Pitch => pitch;
+        public Vector3 Position => body.position;
+        public Vector3 Velocity => motor.velocity;
+
+        public Operator(Squad team,Camera camera)
+        {
+            squad=team; view=camera; motor=team.target; body=motor.transform;
+            gear=new[]{new Magazine(team.tuning.pistol),new Magazine(team.tuning.rifle)};
+        }
+
+        public void Tick(float now,float dt)
+        {
+            var k=Keyboard.current;
+            var mouse=Mouse.current;
+            if (k==null || mouse==null) return;
+            if (k.cKey.wasPressedThisFrame) Stance=Stance==1 ? 0 : 1;
+            if (k.zKey.wasPressedThisFrame) Stance=Stance==2 ? 0 : 2;
+            if (k.qKey.wasPressedThisFrame) side=-side;
+            var axes=new Vector3(k.dKey.ReadValue()-k.aKey.ReadValue(),0,k.wKey.ReadValue()-k.sKey.ReadValue());
+            bool run=k.leftShiftKey.isPressed && axes.sqrMagnitude>0 && Stance==0;
+            int desired=k.digit1Key.wasPressedThisFrame ? 0 : k.digit2Key.wasPressedThisFrame ? 1 : slot;
+            Gun.Tick(now,run || desired!=slot);
+            if (desired!=slot) { slot=desired; swap=now+.15f; }
+            if (!run && k.rKey.wasPressedThisFrame) Gun.Reload(now);
+            Aiming=!run && mouse.rightButton.isPressed && !Gun.Loading;
+            float blend=1-Mathf.Exp(-17*dt);
+            zoom=Mathf.Lerp(zoom,Aiming ? 1 : 0,blend);
+            Vector2 delta=mouse.delta.ReadValue()*Mathf.Lerp(.12f,.067f,zoom);
+            yaw+=delta.x;
+            pitch=Mathf.Clamp(pitch-delta.y,-60,66);
+            var heading=Quaternion.Euler(0,yaw,0);
+            var move=heading*axes.normalized;
+            float speed=Stance==2 ? 1.05f : Stance==1 ? 2.1f : run ? squad.tuning.sprint : squad.tuning.walk;
+            float h=Stance==2 ? .62f : Stance==1 ? 1.12f : 1.8f;
+            motor.height=Mathf.Lerp(motor.height,h,blend);
+            motor.center=Vector3.up*(motor.height*.5f);
+            vertical=motor.isGrounded ? -2 : Mathf.Max(-20,vertical-22*dt);
+            motor.Move((move*speed*(Aiming ? .7f : 1)+Vector3.up*vertical)*dt);
+            bool trigger=slot==1 ? mouse.leftButton.isPressed : mouse.leftButton.wasPressedThisFrame;
+            if (Aiming || trigger || now<ShotUntil+.22f) body.rotation=heading;
+            else if (move.sqrMagnitude>0) body.rotation=Quaternion.RotateTowards(body.rotation,Quaternion.LookRotation(move),dt*960);
+            kick=Mathf.MoveTowards(kick,0,dt*9);
+            Frame(Quaternion.Euler(pitch-kick,yaw,0));
+            if (run || !trigger || now<swap) return;
+            if (Gun.Shoot(now,out bool quiet)) Fire(now,quiet);
+            else if (Gun.Loaded==0) EmptyUntil=now+.4f;
+        }
+
+        void Frame(Quaternion aim)
+        {
+            var pivot=Position+Vector3.up*(motor.height*.87f);
+            var offset=aim*new Vector3(side*Mathf.Lerp(.63f,.48f,zoom),.22f,-Mathf.Lerp(3.15f,1.52f,zoom));
+            float distance=offset.magnitude;
+            if (Physics.SphereCast(pivot,.17f,offset.normalized,out var hit,distance,1))
+                distance=Mathf.Max(.03f,hit.distance-.04f);
+            view.transform.SetPositionAndRotation(pivot+offset.normalized*distance,aim);
+            view.fieldOfView=Mathf.Lerp(63,45,zoom);
+        }
+
+        public static bool Shot(Vector3 chest,Vector3 muzzle,Vector3 goal,out RaycastHit hit)
+        {
+            const int mask=1 | 1<<9;
+            return Physics.Linecast(chest,muzzle,out hit,mask) || Physics.Linecast(muzzle,goal,out hit,mask);
+        }
+
+        void Fire(float now,bool quiet)
+        {
+            var ray=view.ViewportPointToRay(new Vector3(.5f,.5f,0));
+            float spread=Gun.spec.spread*(Aiming ? 1 : 3)*(Velocity.sqrMagnitude>1 ? 1.6f : 1);
+            Vector3 dir=(ray.direction+Random.insideUnitSphere*spread).normalized;
+            Vector3 goal=ray.origin+dir*110;
+            if (Physics.Raycast(ray.origin,dir,out var intent,110,1 | 1<<9)) goal=intent.point+dir*.04f;
+            Vector3 chest=Position+Vector3.up*(motor.height*.81f);
+            Vector3 muzzle=chest+body.right*.19f+ray.direction*.57f;
+            if (Shot(chest,muzzle,goal,out var hit))
+            {
+                goal=hit.point;
+                if (hit.collider.TryGetComponent<Vital>(out var victim))
+                {
+                    bool head=hit.point.y>hit.collider.bounds.max.y-.29f;
+                    victim.Damage(head ? 100 : Gun.spec.damage);
+                    HitUntil=now+.16f;
+                }
+            }
+            squad.Trace?.Invoke(muzzle,goal,true);
+            squad.Noise(Position,quiet ? 5 : 33);
+            ShotUntil=now+.105f;
+            kick=Mathf.Min(4,kick+(slot==0 ? 1.2f : .82f));
+        }
+    }
+}
