@@ -240,6 +240,11 @@ namespace Field.Tests
             input=default;
             yield return new WaitForSeconds(.4f);
             Assert.True(rig.WeaponVisible);
+            var avatar=motor.GetComponentInChildren<Animator>();
+            float FootSpacing() => Vector3.Dot(
+                avatar.GetBoneTransform(HumanBodyBones.RightFoot).position-
+                avatar.GetBoneTransform(HumanBodyBones.LeftFoot).position,motor.transform.right);
+            Assert.Greater(FootSpacing(),.27f);
             Assert.True(player.InCover);
             Assert.Greater(Vector3.Dot(motor.transform.forward,player.WallNormal),.95f);
             Assert.Less(motor.transform.forward.z,-.95f);
@@ -253,6 +258,7 @@ namespace Field.Tests
             Assert.True(rig.Transitioning);
             yield return new WaitForSeconds(.17f);
             Assert.AreEqual(11,player.Gun.Loaded);
+            Assert.Greater(FootSpacing(),.22f);
             Assert.Greater(motor.transform.forward.z,.75f);
             if (SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
                 Capture(range.view,"Raise");

@@ -75,3 +75,6 @@ Cover faces along the surface normal until aim or fire, with a longer release di
 
 ## F9 wireframe
 In the editor or a development build, F9 toggles a depth-tested world overlay. Mint lines show baked NavMesh triangles. Red, gold and blue outlines show the three geometric vision limits before occlusion. Red lines mark sampled visibility and orange marks remembered evidence. Purple lines connect guards to reserved slots. White lines show current steering and player heading. Cyan shows a cover normal. The overlay caches the navigation triangulation on first use and performs no extra navigation or visibility queries while drawing. F10 remains the separate text display. PlayMode verified both test lanes, overlay reuse, cover facing, aiming and recovery. All 30 cases passed.
+
+## Stance follow-up
+The armed resting pose uses a staggered foot position that fades out with movement. Crouch and the raised firing pose both have lateral foot-spacing assertions. Reviewed rendered cover and firing frames and reran all 30 PlayMode cases successfully. The 30 and 60 Hz steering tests simulate input intervals. They do not measure rendering performance or physical controller feel.

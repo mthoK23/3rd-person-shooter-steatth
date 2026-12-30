@@ -15,7 +15,7 @@ namespace Field
         Animator animator;
         Transform hips, spine, hand, barrel;
         Transform support, leftArm, leftElbow, rightArm, rightElbow;
-        float gripWeight;
+        float gripWeight, planted;
         Transform[] thighs, shins, feet;
         float crouch, prone, pitch, load, hit, fire, dying, tuck, lean;
         bool dead;
@@ -83,6 +83,8 @@ namespace Field
             gripWeight=Mathf.Lerp(gripWeight,steady ? 1 : 0,1-Mathf.Exp(-14*dt));
             pitch=Mathf.Lerp(pitch,aim,blend);
             crouch=motion.CrouchWeight;
+            float planar=local.x*local.x+local.z*local.z;
+            planted=Mathf.Lerp(planted,stance!=2 && !holstered ? 1-Mathf.Clamp01(planar/.64f) : 0,blend);
             tuck=Mathf.Lerp(tuck,cover && !aiming && !firing ? 1 : 0,blend);
             lean=Mathf.Lerp(lean,Mathf.Clamp(local.x*1.4f,-6,6),1-Mathf.Exp(-10*dt));
             prone=Mathf.Lerp(prone,stance==2 ? 1 : 0,blend);
@@ -95,7 +97,7 @@ namespace Field
         {
             if (dead || !animator) return;
             var axis=transform.right;
-            if (crouch>.005f) FitCrouch();
+            if (crouch>.005f || planted>.005f) FitStance();
             hips.position-=Vector3.up*(prone*.72f);
             hips.Rotate(axis,prone*83,Space.World);
             spine.Rotate(axis,pitch*.72f+crouch*(12-9*tuck)-22*prone+load*16-hit*9-fire*3,Space.World);
@@ -113,11 +115,17 @@ namespace Field
             barrel.SetPositionAndRotation(hand.position+facing*new Vector3(0,.055f,barrel.lossyScale.z*.3f),facing);
         }
 
-        void FitCrouch()
+        void FitStance()
         {
             Vector3 left=feet[0].position, right=feet[1].position;
             float height=hips.position.y-transform.position.y;
-            hips.position+=Vector3.up*((.63f-height)*crouch);
+            float weight=Mathf.Max(crouch,planted);
+            float targetHeight=Mathf.Lerp(Mathf.Lerp(height,.94f,planted),.63f,crouch);
+            hips.position+=Vector3.up*(targetHeight-height);
+            // Keep the armed stance square to the controller through a change of pose.
+            var lateral=Vector3.ProjectOnPlane(thighs[1].position-thighs[0].position,Vector3.up);
+            float twist=Vector3.SignedAngle(lateral,transform.right,Vector3.up);
+            hips.Rotate(Vector3.up,Mathf.Clamp(twist,-65,65)*weight*.8f,Space.World);
             for(int i=0;i<2;i++)
             {
                 Vector3 target=transform.InverseTransformPoint(i==0 ? left : right);
@@ -125,8 +133,10 @@ namespace Field
                 target.x=sign*Mathf.Clamp(target.x*sign,.135f,.32f);
                 target.y=Mathf.Clamp(target.y,.09f,.21f);
                 target.z=Mathf.Clamp(target.z,-.39f,.39f);
+                var rest=new Vector3(sign*Mathf.Lerp(.17f,.22f,crouch),.105f,-sign*.11f);
+                target=Vector3.Lerp(target,rest,planted);
                 FitLimb(thighs[i],shins[i],feet[i],transform.TransformPoint(target),
-                    transform.forward+transform.right*(sign*.28f),crouch);
+                    transform.forward+transform.right*(sign*.24f),weight);
             }
         }
 
