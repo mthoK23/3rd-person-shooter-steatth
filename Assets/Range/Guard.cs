@@ -4,22 +4,22 @@ using UnityEngine.AI;
 
 namespace Field
 {
-    public sealed class Guard
+    public sealed partial class Guard
     {
         public readonly int id;
         public readonly Vital life;
         public readonly Awareness eye = new();
         public readonly Magazine weapon;
         public Vector3 Position => body.position;
-        public Vector3 SteeringTarget => agent.hasPath ? agent.steeringTarget : Position;
+        public Vector3 SteeringTarget => OnMesh && agent.hasPath ? agent.steeringTarget : Position;
         public Vector3 Memory { get; private set; }
         public Role Task { get; private set; }
         public bool Busy { get; private set; }
-        public bool Available => !Busy && !eye.Visible && life.Alive;
+        public bool Available => !Busy && !eye.Visible && life.Ready && aid==null;
         public bool Reporting => pending.HasValue;
         public bool Firing => Time.time < flash;
         public bool Low => Task == Role.Cover && Arrived;
-        public Vector3 Velocity => life.Alive ? agent.velocity : default;
+        public Vector3 Velocity => life.Ready && OnMesh ? agent.velocity : default;
         public int Stance => Low ? (weapon.Loading && (Position-Memory).sqrMagnitude>144 ? 2 : 1) : 0;
         public float Height => Stance==2 ? .68f : Stance==1 ? 1.12f : 1.8f;
 
@@ -57,8 +57,11 @@ namespace Field
         void Interrupt()
         {
             pending=null;
+            CancelAid();
+            avoidAidUntil=Time.time+2;
             hold=Time.time+.28f;
             if (life.Alive) return;
+            RemoveEvidence();
             squad.field.Release(id);
             agent.enabled=false;
             capsule.enabled=false;
@@ -83,8 +86,13 @@ namespace Field
 
         public void Receive(Report r)
         {
-            if (!life.Alive || (r.type!=Signal.Noise && !seen.Add(r.id))) return;
+            if (!life.AwakeGuard || (r.type!=Signal.Noise && !seen.Add(r.id))) return;
             if (r.type==Signal.Noise && Busy && eye.Alert && Time.time-lastSeen<2) return;
+            if (aid!=null && (r.type==Signal.Contact || r.type==Signal.Lost || r.type==Signal.Noise))
+            {
+                CancelAid();
+                avoidAidUntil=Time.time+2;
+            }
             if (r.Hard) eye.Evidence(true);
             if (eye.Visible || engaged || (!r.Hard && Busy && r.type!=Signal.Noise)) return;
             Assign(r.point,r.Hard);
@@ -108,17 +116,19 @@ namespace Field
         {
             var player=squad.target;
             var p=player.transform.position;
-            int band=Cone(p), samples=0;
+            int band=squad.health.Down || squad.health.State==Condition.BeingTakenDown ? -1 : Cone(p), samples=0;
             if (band>=0)
                 for (int i=0;i<3;i++)
                     if (Clear(p+(i==0 ? Vector3.zero : squad.ExposureOffset)+Vector3.up*(player.height*(.44f+.24f*i)))) samples++;
             bool was=eye.Visible, confirmed=eye.Confirmed;
             float exposure=samples<2 ? 0 : samples/3f * Mathf.Lerp(.42f,1,player.height/1.8f);
+            if (player.height<1.3f && !eye.Alert && band!=0) exposure*=b.sneakExposure;
             eye.Observe(b,band,exposure,now,now-lastSense);
             lastSense=now;
             nextSense=now+(Busy || eye.Visible || band>=0 ? .085f : .23f);
             if (eye.Visible)
             {
+                CancelAid();
                 if (was && (p-lastSample).sqrMagnitude>.002f) direction=(p-lastSample).normalized;
                 lastSample=Memory=p+squad.ExposureOffset;
                 lastSeen=now;
@@ -146,8 +156,9 @@ namespace Field
             }
             if (squad.evidence.Count==0 || engaged || Reporting) return;
             var item=squad.evidence[scan++ % squad.evidence.Count];
-            if (seen.Contains(item.id) || Cone(item.point)<0 || !Clear(item.point+Vector3.up*.35f)) return;
-            seen.Add(item.id);
+            if (Cone(item.point)<0 || !Clear(item.point+Vector3.up*.35f)) return;
+            if (item.type==Signal.Unconscious) ConsiderAid(item,now);
+            if (!seen.Add(item.id)) return;
             Assign(item.point,true);
             hold=now+.55f;
             Queue(item.type,item.point,1.3f,item.id);
@@ -211,7 +222,7 @@ namespace Field
 
         public void Tick(float now,float dt)
         {
-            if (!life.Alive || !agent.isOnNavMesh) return;
+            if (!life.AwakeGuard || !OnMesh) return;
             weapon.Tick(now,false);
             if (now>=nextSense) Sense(now);
             if (agent.isPathStale || (agent.hasPath && agent.pathStatus!=NavMeshPathStatus.PathComplete))
@@ -230,6 +241,8 @@ namespace Field
                 if (r.type==Signal.Contact) contactSent=true;
                 pending=null;
             }
+            if (aid!=null && !wait && !Reporting && Assist(now,dt)) return;
+            if (fight && squad.close.Start(this,false)) return;
             bool glance=!Busy && (eye.Visible || now-lastSeen<.65f);
             agent.isStopped=wait || glance || now<pause;
             if (!agent.isStopped) Plan(now,fight);

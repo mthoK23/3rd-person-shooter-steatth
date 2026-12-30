@@ -89,7 +89,7 @@ namespace Field
 
             foreach(var g in squad.guards)
             {
-                if (!g.life.Alive) continue;
+                if (!g.life.AwakeGuard) continue;
                 Vector3 ground=g.Position+lift;
                 Vision(g,ground);
                 GL.Color(g.eye.Alert ? Color.red : Color.yellow);

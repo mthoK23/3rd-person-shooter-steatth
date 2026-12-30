@@ -7,12 +7,14 @@ namespace Field
     public sealed class MotionLayers
     {
         enum Gait { Idle, Walk, Run, Back, Left, Right }
-        enum Arms { Ready, Fire, Run, Cover, Raise }
+        enum Arms { Ready, Fire, Run, Cover, Raise, RightPeek, LeftPeek }
 
         readonly AnimationMixerPlayable legs, standing, crouched, arms;
         readonly AnimationLayerMixerPlayable layers;
         readonly AnimationClipPlayable shot, gunplay;
-        float phase;
+        float phase, nudgeWeight, peek;
+        readonly AnimationClipPlayable nudge;
+        public float Peek => peek;
         public float CrouchWeight => legs.GetInputWeight(1);
         float armed=1, transition, hold;
         bool raised, firing;
@@ -22,7 +24,10 @@ namespace Field
         {
             layers=output;
             // Adventure locomotion supplies the full pose when the masked layer fades out.
-            legs=AnimationMixerPlayable.Create(graph,2);
+            legs=AnimationMixerPlayable.Create(graph,3);
+            nudge=AnimationClipPlayable.Create(graph,clips[23]);
+            nudge.SetSpeed(0);
+            legs.ConnectInput(2,nudge,0,0);
             standing=Mixer(graph,clips,new[]{10,11,12,11,13,14});
             crouched=Mixer(graph,clips,new[]{15,11,12,11,16,17});
             legs.ConnectInput(0,standing,0,1);
@@ -32,7 +37,9 @@ namespace Field
                 standing.GetInput(i).SetSpeed(0);
                 crouched.GetInput(i).SetSpeed(0);
             }
-            arms=Mixer(graph,clips,new[]{0,6,2,8,9});
+            arms=Mixer(graph,clips,new[]{0,6,2,8,9,24,25});
+            arms.GetInput(5).SetSpeed(0);
+            arms.GetInput(6).SetSpeed(0);
             layers.ConnectInput(0,legs,0,1);
             layers.ConnectInput(1,arms,0,1);
             layers.SetLayerMaskFromAvatarMask(1,mask);
@@ -112,7 +119,17 @@ namespace Field
             source.SetTime(phase*source.GetAnimationClip().length);
         }
 
-        public void Weapon(bool holstered,bool cover,bool aim,bool fire,bool run,float dt)
+        public void Nudge(Vital life,float dt)
+        {
+            bool active=life.State==Condition.RevivingAlly;
+            nudgeWeight=Mathf.MoveTowards(nudgeWeight,active ? 1 : 0,dt*10);
+            if (active) nudge.SetTime(life.Progress*nudge.GetAnimationClip().length);
+            legs.SetInputWeight(0,legs.GetInputWeight(0)*(1-nudgeWeight));
+            legs.SetInputWeight(1,legs.GetInputWeight(1)*(1-nudgeWeight));
+            legs.SetInputWeight(2,nudgeWeight);
+        }
+
+        public void Weapon(bool holstered,bool cover,bool aim,bool fire,bool run,float dt,float edge,bool focused)
         {
             armed=Mathf.Lerp(armed,holstered ? 0 : 1,1-Mathf.Exp(-19*dt));
             layers.SetInputWeight(1,holstered ? 0 : armed);
@@ -126,7 +143,16 @@ namespace Field
 
             Arms pose=fire ? Arms.Fire : cover && !lift ? Arms.Cover :
                 run && !aim && hold<=0 ? Arms.Run : Arms.Ready;
-            if (transition>0)
+            bool atEdge=cover && !holstered && Mathf.Abs(edge)>.05f;
+            peek=Mathf.MoveTowards(peek,atEdge ? 1 : 0,dt/(focused ? .26f : .105f));
+            if (atEdge)
+            {
+                transition=0;
+                pose=edge>0 ? Arms.RightPeek : Arms.LeftPeek;
+                arms.GetInput((int)pose).SetTime(peek*.49f);
+                if (fire || (!focused && hold>.12f)) pose=Arms.Fire;
+            }
+            else if (transition>0)
             {
                 float t=1-transition/.27f;
                 // Use only the rise and return from the longer Gunplay performance.

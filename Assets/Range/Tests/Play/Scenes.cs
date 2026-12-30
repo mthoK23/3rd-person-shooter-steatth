@@ -305,6 +305,7 @@ namespace Field.Tests
                 Assert.AreEqual(sign,range.Player.Edge);
                 Assert.Greater(sign*range.Player.Shoulder,.9f);
                 Assert.Greater(sign*range.Player.Lean,.9f);
+                Assert.AreEqual(1,motor.GetComponent<Rig>().Peek,.01f);
                 if (SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
                     Capture(range.view,"Corner"+sign);
                 int rounds=range.Player.Gun.Loaded;
@@ -319,6 +320,127 @@ namespace Field.Tests
                 yield return new WaitForSeconds(.3f);
             }
             RangeSession.Lane=5;
+        }
+
+        static void Place(CharacterController controller,Vector3 position)
+        {
+            controller.enabled=false;
+            controller.transform.position=position;
+            controller.enabled=true;
+        }
+
+        [UnityTest] public IEnumerator AllyRecovery()
+        {
+            RangeSession.Lane=7;
+            yield return SceneManager.LoadSceneAsync("Scene01");
+            yield return null;
+            var range=Object.FindAnyObjectByType<RangeSession>();
+            var team=range.Team;
+            var victim=team.guards[0];
+            var motor=team.target;
+            Assert.IsNull(team.close.Candidate());
+            var input=new Commands { move=Vector3.forward,crouch=true };
+            range.ReadInput=()=>input;
+            yield return null;
+            input.crouch=false;
+            float until=Time.time+3;
+            while (range.Player.Nearby==null && Time.time<until) yield return null;
+            Assert.AreSame(victim,range.Player.Nearby,"Approach");
+            Assert.False(victim.eye.Visible);
+            input=new Commands { takedown=true };
+            yield return null;
+            input=default;
+            Assert.AreEqual(Condition.Takedown,team.health.State);
+            Assert.AreEqual(Condition.BeingTakenDown,victim.life.State);
+            Assert.False(team.close.Start(victim,true));
+            yield return new WaitForSeconds(.44f);
+            if (SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
+                Capture(range.view,"Paired");
+            yield return new WaitForSeconds(.6f);
+            Assert.True(team.health.Ready);
+            Assert.AreEqual(Condition.Unconscious,victim.life.State);
+            Assert.AreEqual(100,victim.life.HP);
+            Assert.False(team.close.Start(victim,true));
+            Assert.AreEqual(180,victim.life.Duration);
+            Assert.False(victim.Reporting);
+            yield return new WaitForSeconds(.65f);
+            Assert.Less(victim.life.GetComponentInChildren<Animator>().GetBoneTransform(HumanBodyBones.Hips).position.y,.5f);
+            if (SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
+                Capture(range.view,"Asleep");
+            Place(motor,new Vector3(0,.04f,35));
+            for(int i=1;i<=2;i++)
+            {
+                var g=team.guards[i];
+                Assert.True(g.life.GetComponent<NavMeshAgent>().Warp(victim.Position+new Vector3(i==1 ? -2 : 2,0,5)));
+                g.life.transform.rotation=Quaternion.LookRotation(victim.Position-g.Position);
+            }
+            bool claimed=false,nudged=false,rising=false;
+            until=Time.time+10;
+            while (!victim.life.Ready && Time.time<until)
+            {
+                int claims=0;
+                foreach(var g in team.guards)
+                {
+                    if (g.Helping==victim) claims++;
+                    nudged|=g.life.State==Condition.RevivingAlly;
+                }
+                Assert.LessOrEqual(claims,1);
+                claimed|=claims==1;
+                rising|=victim.life.State==Condition.WakingUp;
+                yield return null;
+            }
+            Assert.True(claimed,"No helper claimed");
+            Assert.True(nudged,"No nudge");
+            Assert.True(rising,"No rise");
+            Assert.True(victim.life.Ready);
+            Assert.Greater(team.messages,0);
+            Assert.True(team.guards[1].eye.Alert || team.guards[2].eye.Alert);
+            Assert.False(victim.eye.Alert);
+            Assert.Zero(team.evidence.Count);
+            RangeSession.Lane=5;
+        }
+
+        [UnityTest] public IEnumerator GuardCounter()
+        {
+            RangeSession.Lane=1;
+            yield return SceneManager.LoadSceneAsync("Scene01");
+            yield return null;
+            var range=Object.FindAnyObjectByType<RangeSession>();
+            var team=range.Team;
+            var guard=team.guards[0];
+            var motor=team.target;
+            range.ReadInput=()=>default;
+            Place(motor,guard.Position+Vector3.back*3);
+            Assert.False(team.close.Start(guard,false));
+            float until=Time.time+3;
+            while(!guard.eye.Confirmed && Time.time<until) yield return null;
+            Assert.True(guard.eye.Confirmed);
+            Assert.False(team.close.Start(guard,false));
+            float old=team.tuning.sleepTime;
+            try
+            {
+                team.tuning.sleepTime=1.2f;
+                while(Time.time<guard.eye.ReadyAt-.18f) yield return null;
+                Place(motor,guard.Position+guard.life.transform.forward);
+                yield return new WaitForSeconds(.45f);
+                Assert.AreEqual(Condition.BeingTakenDown,team.health.State);
+                Assert.AreEqual(Condition.Takedown,guard.life.State);
+                yield return new WaitForSeconds(.9f);
+                Assert.True(guard.life.Ready);
+                Assert.True(guard.eye.Alert);
+                Assert.AreEqual(Condition.Unconscious,team.health.State);
+                int ammo=range.Player.Gun.Loaded;
+                range.ReadInput=()=>new Commands { move=Vector3.forward,press=true };
+                var point=motor.transform.position;
+                yield return new WaitForSeconds(.5f);
+                Assert.AreEqual(ammo,range.Player.Gun.Loaded);
+                Assert.Less(Vector3.Distance(point,motor.transform.position),.1f);
+                range.ReadInput=()=>default;
+                yield return new WaitForSeconds(1.6f);
+                Assert.True(team.health.Ready);
+                Assert.AreEqual(100,team.health.HP);
+            }
+            finally { team.tuning.sleepTime=old; RangeSession.Lane=5; }
         }
 
         static void Capture(Camera view,string name="RangePreview")

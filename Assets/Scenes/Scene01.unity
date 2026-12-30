@@ -18208,6 +18208,8 @@ MonoBehaviour:
   - {fileID: 7400000, guid: 56836098ce0deed499c1d1e1ed3367b3, type: 2}
   - {fileID: 7400000, guid: b2795e5923b10644aa49793006411efa, type: 2}
   - {fileID: 7400000, guid: 214618d1dc064e14ba09c809153c0cab, type: 2}
+  - {fileID: 7400000, guid: b69f6ea2da8241e40964cd25320b65a8, type: 2}
+  - {fileID: 7400000, guid: bd51abc791c1e984b8de705a763195e8, type: 2}
   alertSound: {fileID: 8300000, guid: 15eeb4260841d00489aba4071f737018, type: 3}
   upper: {fileID: 31900000, guid: d59d51e606ae16748a49e7365f25aee2, type: 2}
   playerSuit: {fileID: 2100000, guid: 3850d6867c98de846b1636dfa2216677, type: 2}

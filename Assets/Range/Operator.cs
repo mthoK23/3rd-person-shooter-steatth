@@ -7,7 +7,7 @@ namespace Field
     {
         public Vector3 move;
         public Vector2 look;
-        public bool crouch, prone, shoulder, sprint, holster, pistol, rifle, reload, aim, press, held;
+        public bool takedown, crouch, prone, shoulder, sprint, holster, pistol, rifle, reload, aim, press, held;
 
         public static Commands Read()
         {
@@ -24,7 +24,7 @@ namespace Field
                 move=move,
                 look=m.delta.ReadValue()+pan, aim=m.rightButton.isPressed,
                 held=m.leftButton.isPressed, press=m.leftButton.wasPressedThisFrame,
-                crouch=k.cKey.wasPressedThisFrame, prone=k.zKey.wasPressedThisFrame,
+                takedown=k.fKey.wasPressedThisFrame, crouch=k.cKey.wasPressedThisFrame, prone=k.zKey.wasPressedThisFrame,
                 shoulder=k.qKey.wasPressedThisFrame, sprint=k.leftShiftKey.isPressed,
                 holster=k.hKey.wasPressedThisFrame, pistol=k.digit1Key.wasPressedThisFrame, rifle=k.digit2Key.wasPressedThisFrame,
                 reload=k.rKey.wasPressedThisFrame
@@ -42,6 +42,8 @@ namespace Field
         readonly Squad squad;
         readonly Magazine[] gear;
         int slot;
+        bool locked;
+        public Guard Nearby { get; private set; }
         readonly SphereCollider exposed;
         float shoulder=1, edgeHold;
         int edgeSide;
@@ -49,6 +51,7 @@ namespace Field
         public int Edge => steering.Edge;
         public float Shoulder => shoulder;
         bool pendingPeekShot;
+        float peekStart;
         float yaw, pitch=9, side=1, zoom, kick, vertical, swap;
         public Magazine Gun => gear[slot];
         public bool Aiming { get; private set; }
@@ -79,6 +82,28 @@ namespace Field
 
         public void Tick(float now,float dt,Commands input)
         {
+            Nearby=squad.close.Candidate();
+            if (input.takedown && Nearby!=null) squad.close.Start(Nearby,true);
+            if (!squad.health.Ready)
+            {
+                locked=true;
+                Aiming=Peeking=pendingPeekShot=false;
+                Lean=zoom=0;
+                Nearby=null;
+                squad.ExposureOffset=default;
+                exposed.enabled=false;
+                Gun.Tick(now,true);
+                if (focus?.Subject!=null) focus.Stop();
+                motor.height=squad.health.Down ? .62f : 1.8f;
+                motor.center=Vector3.up*(motor.height*.5f);
+                Frame(Quaternion.Euler(12,yaw,0));
+                return;
+            }
+            if (locked)
+            {
+                steering.Reset(body.eulerAngles.y);
+                locked=false;
+            }
             if (input.crouch) Stance=Stance==1 ? 0 : 1;
             if (input.prone) Stance=Stance==2 ? 0 : 2;
             if (input.shoulder) side=-side;
@@ -107,11 +132,12 @@ namespace Field
             float shoulderGoal=now<edgeHold && !Holstered ? edgeSide : side;
             shoulder=Mathf.Lerp(shoulder,shoulderGoal,blend);
             bool leanOut=Edge!=0 && !Holstered && (pendingPeekShot || Aiming || trigger || now<ShotUntil+.22f);
+            if (!leanOut || Mathf.Abs(Lean)<.01f) peekStart=now;
             Lean=Mathf.Lerp(Lean,leanOut ? Edge : 0,blend);
             bool lowWall=InCover && Stance==1 && !Holstered &&
                 !Physics.Raycast(Position+Vector3.up*1.44f,forward,1.12f,1);
             if ((!lowWall && Edge==0) || Gun.Loading || now<swap || Holstered) pendingPeekShot=false;
-            else if (trigger && (lowWall && motor.height<1.68f || Edge!=0 && Lean*Edge<.92f))
+            else if (trigger && (lowWall && motor.height<1.68f || Edge!=0 && (Lean*Edge<.92f || now-peekStart<(Aiming ? .26f : .1f))))
                 pendingPeekShot=true;
             if (pendingPeekShot && Edge!=0) Lean=Mathf.Lerp(Lean,Edge,blend);
             Peeking=lowWall && (Aiming || trigger || pendingPeekShot || now<ShotUntil+.16f);
@@ -132,7 +158,7 @@ namespace Field
             focus?.Frame(Time.unscaledDeltaTime);
             if (pendingPeekShot)
             {
-                if (lowWall && motor.height<1.68f || Edge!=0 && Lean*Edge<.92f) return;
+                if (lowWall && motor.height<1.68f || Edge!=0 && (Lean*Edge<.92f || now-peekStart<(Aiming ? .26f : .1f))) return;
                 trigger=true;
                 pendingPeekShot=false;
             }

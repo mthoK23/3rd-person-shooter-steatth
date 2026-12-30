@@ -50,3 +50,10 @@ MonoBehaviour:
   walk: 4.6
   sprint: 7.7
   pathsPerFrame: 2
+  reach: 1.8
+  counterReach: 1.25
+  takeTime: 0.88
+  sleepTime: 180
+  riseTime: 0.91
+  nudgeTime: 0.68
+  sneakExposure: 0.78

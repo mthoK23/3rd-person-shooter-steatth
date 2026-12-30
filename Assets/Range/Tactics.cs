@@ -60,6 +60,17 @@ namespace Field
             return true;
         }
 
+        public bool TryApproach(NavMeshAgent agent,Vector3 goal,out bool issued)
+        {
+            issued=false;
+            if (budget<=0 || !agent.isOnNavMesh) return false;
+            issued=true;
+            budget--;
+            Paths++;
+            return NavMesh.SamplePosition(goal,out var hit,.65f,1) &&
+                agent.CalculatePath(hit.position,path) && path.status==NavMeshPathStatus.PathComplete && agent.SetPath(path);
+        }
+
         public bool Move(int id, NavMeshAgent agent, Role role, Vector3 memory, Vector3 direction, int step)
         {
             if (budget <= 0 || !agent.isOnNavMesh) return false;

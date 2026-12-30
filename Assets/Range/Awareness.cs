@@ -80,6 +80,14 @@ namespace Field
             ReadyAt = now + b.grace;
         }
 
+        public void LoseContact()
+        {
+            previous=-1;
+            Meter=ReadyAt=0;
+            Checks=0;
+            waiting=incident=Confirmed=false;
+        }
+
         public bool Check()
         {
             if (Visible || ++Checks < 2) return false;

@@ -84,3 +84,10 @@ Field > Extract takedown clips bakes the new paired 30 fps takes at frames 208â€
 
 ## Corners and holstering
 A tall wall with one adjacent opening selects the exposed shoulder. Aim to lean, then strafe or shoot. Center-to-hand, hand-to-muzzle and muzzle-to-target checks keep solid cover effective. Guard sight samples and a small shoulder collider follow the lean. Holstered free movement uses the Adventure full pose, without the armed grip and stance overrides, and corrects sole height on the greybox floor. Verified both sides in rendered PlayMode and passed all 31 tests.
+
+## Scene 01 close quarters
+F11 selects a dedicated lane. Approach the nearest patrol from behind and press F when prompted. Both weapons and movement lock during the 0.88 second pair, then the attacker is released. Confirmed guards can counter within 1.25 m after their reaction grace. F8 also protects against guard takedowns. Unconscious characters keep HP, suspend their actions and wake after the configured 180 game seconds. Backspace resets the scenario if the player goes down.
+
+The five states are shared by health, player control, AI and animation. The ground pose, collapse, shortened rise and lower-body nudge are driven by action time. Downed allies create visible, reportable evidence. Only one guard can reserve a rescue. Close-quarters ranges, durations and crouch exposure are on Data/Baseline.asset. Outside the nearest band a low profile reduces initial exposure to 78 percent of the previous value for routine patrols. Close-range rates and confirmed grace remain intact.
+
+Female Peek And Aim supplies frames 16â€“34 of each mirrored upper-body transition. Focused aim holds at the steady pose and fire blends to the Shooter clip. Hip-fire accelerates the peek. Low barriers continue to use Gunplay. 54 EditMode and 33 PlayMode checks passed including Scene 01 player initiation, ally discovery, messaging, assisted recovery, enemy initiation and timed player recovery with a shortened test clock.

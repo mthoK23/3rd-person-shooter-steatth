@@ -8,6 +8,8 @@ namespace Field
     {
         PlayableGraph graph;
         MotionLayers motion;
+        ActionLayer actions;
+        public float Peek => motion.Peek;
         public bool WeaponVisible => barrel && barrel.gameObject.activeSelf;
         public bool Transitioning => motion.Transitioning;
         AnimationLayerMixerPlayable layers;
@@ -16,6 +18,7 @@ namespace Field
         Transform hips, spine, hand, barrel;
         Transform support, leftArm, leftElbow, rightArm, rightElbow;
         float gripWeight, planted, corner;
+        bool nudging;
         bool unarmed;
         Transform[] thighs, shins, feet;
         float crouch, prone, pitch, load, hit, fire, dying, tuck, lean;
@@ -54,24 +57,29 @@ namespace Field
             grip.localPosition=new(0,-.75f,-.31f);
             grip.localScale=new(.8f,1.1f,.21f);
             graph=PlayableGraph.Create("Field rig");
-            layers=AnimationLayerMixerPlayable.Create(graph,3);
+            layers=AnimationLayerMixerPlayable.Create(graph,4);
+            actions=new ActionLayer(graph,layers,clips);
             motion=new MotionLayers(graph,layers,clips,mask);
             death=AnimationClipPlayable.Create(graph,clips[7]);
-            layers.ConnectInput(2,death,0,0);
+            layers.ConnectInput(3,death,0,0);
             AnimationPlayableOutput.Create(graph,"Body",animator).SetSourcePlayable(layers);
             graph.Play();
         }
 
         public void Pose(Vector3 velocity,int stance,float aim,bool firing,Magazine gun,Vital health,
-            bool holstered=false,bool cover=false,bool aiming=false,float edge=0)
+            bool holstered=false,bool cover=false,bool aiming=false,float edge=0,bool focused=false)
         {
             float dt=Time.deltaTime, blend=1-Mathf.Exp(-21*dt);
             var local=transform.InverseTransformDirection(velocity);
+            nudging=health.State==Condition.RevivingAlly;
             unarmed=holstered;
             corner=edge;
             motion.Move(local,stance,dt,holstered && !cover);
-            motion.Weapon(holstered,cover,aiming,firing,local.z>3.25f,dt);
-            if (!dead && WeaponVisible!=motion.WeaponVisible) barrel.gameObject.SetActive(motion.WeaponVisible);
+            motion.Nudge(health,dt);
+            actions.Sample(health,dt);
+            motion.Weapon(holstered,cover,aiming,firing,local.z>3.25f,dt,edge,focused);
+            bool visible=motion.WeaponVisible && !actions.Active && !dead;
+            if (WeaponVisible!=visible) barrel.gameObject.SetActive(visible);
             if (!health.Alive && !dead)
             {
                 dead=true;
@@ -80,10 +88,10 @@ namespace Field
                 barrel.gameObject.SetActive(false);
             }
             dying=Mathf.MoveTowards(dying,dead ? 1 : 0,dt*7);
-            layers.SetInputWeight(2,dying);
+            layers.SetInputWeight(3,dying);
             fire=Mathf.Lerp(fire,firing ? 1 : 0,blend);
             bool steady=!holstered && !gun.Loading && (!cover || aiming || firing) && (aiming || firing || local.z<=3.25f);
-            gripWeight=Mathf.Lerp(gripWeight,steady ? 1 : 0,1-Mathf.Exp(-14*dt));
+            gripWeight=Mathf.Lerp(gripWeight,steady ? Mathf.Lerp(1,.76f,Mathf.Abs(edge)) : 0,1-Mathf.Exp(-14*dt));
             pitch=Mathf.Lerp(pitch,aim,blend);
             crouch=motion.CrouchWeight;
             float planar=local.x*local.x+local.z*local.z;
@@ -98,19 +106,19 @@ namespace Field
 
         void LateUpdate()
         {
-            if (dead || !animator) return;
+            if (dead || !animator || actions.Active) return;
             var axis=transform.right;
             if (unarmed && prone<.01f)
             {
                 SettleFeet();
                 return;
             }
-            if (crouch>.005f || planted>.005f) FitStance();
+            if (!nudging && (crouch>.005f || planted>.005f)) FitStance();
             hips.position+=transform.right*(corner*.13f);
             hips.position-=Vector3.up*(prone*.72f);
             hips.Rotate(axis,prone*83,Space.World);
             spine.Rotate(axis,pitch*.72f+crouch*(12-9*tuck)-22*prone+load*16-hit*9-fire*3,Space.World);
-            spine.Rotate(transform.forward,-lean-corner*24,Space.World);
+            spine.Rotate(transform.forward,-lean-corner*12,Space.World);
             Quaternion facing=transform.rotation*Quaternion.Euler(pitch+load*28-fire*5+tuck*64,0,0);
             if (gripWeight>.005f)
             {

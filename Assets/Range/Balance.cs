@@ -26,5 +26,13 @@ namespace Field
         [Range(0,1)] public float glanceDelay=.35f;
         public float decay = 21, reportDelay = .85f, radioRange = 29, walk = 4.6f, sprint = 7.7f;
         [Range(1,6)] public int pathsPerFrame = 2;
+        [Header("Close quarters")]
+        [Range(1,2.5f)] public float reach=1.8f;
+        [Range(.8f,1.65f)] public float counterReach=1.25f;
+        [Min(.4f)] public float takeTime=.88f;
+        [Min(1)] public float sleepTime=180;
+        [Min(.3f)] public float riseTime=.91f;
+        [Min(.3f)] public float nudgeTime=.68f;
+        [Range(.5f,1)] public float sneakExposure=.78f;
     }
 }

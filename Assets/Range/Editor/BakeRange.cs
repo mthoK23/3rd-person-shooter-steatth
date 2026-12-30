@@ -67,7 +67,7 @@ namespace Field.Editor
             return Asset(copy,folder+name+".anim");
         }
 
-        static AnimationClip Slice(string file,string label,int first,int last,bool loop=false)
+        static AnimationClip Slice(string file,string label,int first,int last,bool loop=false,bool mirror=false)
         {
             var source=AssetDatabase.LoadAllAssetsAtPath(file+".fbx").OfType<AnimationClip>()
                 .First(c=>!c.name.StartsWith("__preview__"));
@@ -92,6 +92,7 @@ namespace Field.Editor
             }
             AnimationUtility.SetEditorCurves(clip,bindings,curves);
             var settings=AnimationUtility.GetAnimationClipSettings(clip);
+            settings.mirror=mirror;
             settings.startTime=0;
             settings.stopTime=frames/rate;
             settings.loopTime=settings.loopBlend=loop;
@@ -100,6 +101,18 @@ namespace Field.Editor
             settings.keepOriginalOrientation=settings.loopBlendOrientation=true;
             AnimationUtility.SetAnimationClipSettings(clip,settings);
             return Asset(clip,label+".anim");
+        }
+
+        static AnimationClip[] Peeks() => new[]{
+            Slice(MotionRoot+"Female Peek And Aim","RightPeek",16,34),
+            Slice(MotionRoot+"Female Peek And Aim","LeftPeek",16,34,false,true)
+        };
+
+        [MenuItem("Field/Extract corner peeks")]
+        public static void ExtractPeeks()
+        {
+            Peeks();
+            AssetDatabase.SaveAssets();
         }
 
         static AnimationClip[] CloseClips() => new[]{
@@ -189,7 +202,7 @@ namespace Field.Editor
             session.model=AssetDatabase.LoadAssetAtPath<GameObject>(Pack+"X Bot.fbx");
             if (!session.model.GetComponent<Animator>().isHuman) throw new System.Exception("Missing humanoid model");
             ExtractAdventure();
-            session.clips=Motions().Concat(AdventureClips()).Concat(CloseClips()).ToArray();
+            session.clips=Motions().Concat(AdventureClips()).Concat(CloseClips()).Concat(Peeks()).ToArray();
             var mask=new AvatarMask();
             foreach(var part in new[]{AvatarMaskBodyPart.Root,AvatarMaskBodyPart.LeftLeg,AvatarMaskBodyPart.RightLeg,AvatarMaskBodyPart.LeftFootIK,AvatarMaskBodyPart.RightFootIK})
                 mask.SetHumanoidBodyPartActive(part,false);

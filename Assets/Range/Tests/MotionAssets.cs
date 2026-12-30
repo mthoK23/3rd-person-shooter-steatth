@@ -7,6 +7,8 @@ namespace Field.Tests
 {
     public sealed class MotionAssets
     {
+        [TestCase("RightPeek",18)]
+        [TestCase("LeftPeek",18)]
         [TestCase("Restrain",41)]
         [TestCase("Restrained",41)]
         [TestCase("Collapse",33)]
@@ -19,6 +21,7 @@ namespace Field.Tests
             Assert.True(clip.humanMotion);
             Assert.AreEqual(frames/30f,clip.length,.002f);
             Assert.AreEqual(name=="Ground",clip.isLooping);
+            Assert.AreEqual(name=="LeftPeek",AnimationUtility.GetAnimationClipSettings(clip).mirror);
             var bindings=AnimationUtility.GetCurveBindings(clip);
             var y=AnimationUtility.GetEditorCurve(clip,bindings.Single(b=>b.propertyName=="RootT.y"));
             Assert.AreEqual(name=="Ground" || name=="Rise",y.Evaluate(0)<.3f);

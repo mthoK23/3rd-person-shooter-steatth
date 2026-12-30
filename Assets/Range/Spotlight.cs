@@ -16,7 +16,7 @@ namespace Field
         bool Responding(Guard except=null)
         {
             foreach (var guard in squad.guards)
-                if (guard!=except && guard.life.Alive &&
+                if (guard!=except && guard.life.AwakeGuard &&
                     (guard.eye.Confirmed || (guard.Busy && guard.eye.Alert))) return true;
             return false;
         }
@@ -76,7 +76,7 @@ namespace Field
                 return;
             }
             age+=elapsed;
-            if (!Subject.life.Alive || !Subject.eye.Visible) age=Mathf.Max(age,Duration-.32f);
+            if (!Subject.life.AwakeGuard || !Subject.eye.Visible) age=Mathf.Max(age,Duration-.32f);
             if (age>=Duration) { Stop(); return; }
             float mix=Mathf.SmoothStep(0,1,Mathf.Min(age/.32f,(Duration-age)/.43f));
             Vector3 target=Subject.Position+Vector3.up*(Subject.Height*.76f);

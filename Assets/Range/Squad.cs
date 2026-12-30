@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Field
 {
-    public enum Signal { Noise, Inquiry, Contact, Body, Sabotage, Lost }
+    public enum Signal { Noise, Inquiry, Contact, Body, Sabotage, Lost, Unconscious }
     public readonly struct Report
     {
         public readonly Vector3 point;
@@ -20,6 +20,7 @@ namespace Field
     public sealed class Squad
     {
         public readonly Balance tuning;
+        public readonly CloseCombat close;
         public readonly Tactics field;
         public readonly List<Guard> guards = new();
         public readonly List<Report> evidence = new();
@@ -35,6 +36,7 @@ namespace Field
             target=player;
             health=player.GetComponent<Vital>();
             field=new(count);
+            close=new(this);
         }
 
         public void Noise(Vector3 p,float radius)
@@ -46,14 +48,14 @@ namespace Field
 
         public void Broadcast(Guard sender,Report data)
         {
-            if (!sender.life.Alive || Time.time-data.time > 8) return;
+            if (!sender.life.Ready || Time.time-data.time > 8) return;
             messages++;
             bool broad = data.Hard || sender.eye.Alert;
             float limit = tuning.radioRange*tuning.radioRange;
             Guard helper = null;
             foreach (var g in guards)
             {
-                if (g == sender || !g.life.Alive) continue;
+                if (g == sender || !g.life.AwakeGuard) continue;
                 float d = (g.Position-sender.Position).sqrMagnitude;
                 if (d > limit) continue;
                 if (broad) g.Receive(data);
@@ -66,7 +68,7 @@ namespace Field
         {
             int rank = 0, count = 1;
             foreach(var g in guards)
-                if (g != guard && g.life.Alive && g.Busy && !g.weapon.Loading &&
+                if (g != guard && g.life.Ready && g.Busy && !g.weapon.Loading &&
                     (g.Memory-guard.Memory).sqrMagnitude < 225)
                 {
                     count++;

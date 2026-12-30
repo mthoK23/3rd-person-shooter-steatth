@@ -23,8 +23,8 @@ namespace Field
         public Operator Player { get; private set; }
         public static int Lane=5;
         int priorSync, priorCap;
-        public static readonly string[] Names={"Range","Vision","Corners","Evidence","Squad","Yard","Load"};
-        static readonly int[] counts={0,1,2,3,5,7};
+        public static readonly string[] Names={"Range","Vision","Corners","Evidence","Squad","Yard","Load","Close quarters"};
+        static readonly int[] counts={0,1,2,3,5,7,16,3};
         static int cap=60;
         static bool blur;
         NavMeshDataInstance nav;
@@ -43,7 +43,7 @@ namespace Field
         {
             nav=NavMesh.AddNavMeshData(surface);
             int count=Lane==6 ? stressCount : counts[Lane];
-            Vector3 start=Lane>=5 ? new(0,.04f,32) : new((Lane-2)*22,.04f,-18);
+            Vector3 start=Lane==7 ? new(-22,.04f,-18) : Lane>=5 ? new(0,.04f,32) : new((Lane-2)*22,.04f,-18);
             var actor=new GameObject("Operative",typeof(Vital));
             actor.layer=8;
             actor.transform.position=start;
@@ -83,10 +83,11 @@ namespace Field
             float x=yard ? ((i*3)%7-3)*6 : i==0 ? 0 : (i%2==1 ? -1 : 1)*((i+1)/2)*3;
             float z=yard ? 14+i%3*8+i/7*4 : Lane==1 ? 33 : Lane==3 ? 12+i*4 : 17+i*4;
             Vector3 pos=start+new Vector3(x,0,z);
+            if (Lane==7) pos=start+(i==0 ? new Vector3(0,0,4) : new Vector3(i==1 ? 6 : -6,0,16));
             if (!NavMesh.SamplePosition(pos,out var hit,5,1)) throw new System.InvalidOperationException("Guard off mesh "+i);
             var actor=new GameObject("Patrol "+i,typeof(Vital),typeof(CapsuleCollider));
             actor.layer=9;
-            actor.transform.SetPositionAndRotation(hit.position,Quaternion.Euler(0,180,0));
+            actor.transform.SetPositionAndRotation(hit.position,Quaternion.Euler(0,Lane==7 ? 0 : 180,0));
             var collider=actor.GetComponent<CapsuleCollider>();
             collider.radius=.33f;
             collider.height=1.8f;
@@ -96,6 +97,7 @@ namespace Field
             agent.height=1.8f;
             agent.avoidancePriority=35+i;
             var post=hit.position+(Lane==1 ? Vector3.zero : new Vector3(i%2==0 ? 4 : -4,0,-5));
+            if (Lane==7) post=hit.position+Vector3.forward*(i==0 ? 0 : 6);
             Team.guards.Add(new Guard(Team,actor.GetComponent<Vital>(),post,i));
             rigs[i]=Suit(actor,guardSuit);
         }
@@ -142,13 +144,15 @@ namespace Field
                 if (k.escapeKey.wasPressedThisFrame) Pause(!paused);
                 if (k.f8Key.wasPressedThisFrame && Team.health.Alive)
                     Team.health.Invulnerable=!Team.health.Invulnerable;
+                if (k.f11Key.wasPressedThisFrame) { ResetLane(7); return; }
                 if (k.f9Key.wasPressedThisFrame && Debug.isDebugBuild) ToggleOverlay();
                 if (k.f10Key.wasPressedThisFrame && Debug.isDebugBuild) debug=!debug;
                 if (k.backspaceKey.wasPressedThisFrame) { ResetLane(Lane); return; }
-                for(int i=0;i<Names.Length;i++)
+                for(int i=0;i<7;i++)
                     if(k[(Key)((int)Key.F1+i)].wasPressedThisFrame) { ResetLane(i); return; }
             }
             if (paused) return;
+            Team.close.Tick();
             if (!Team.health.Alive)
             {
                 if (Focus.Subject!=null) Focus.Stop();
@@ -169,7 +173,7 @@ namespace Field
                 best=d;
                 nearby=station;
             }
-            if (nearby && k!=null && k.eKey.wasPressedThisFrame) nearby.Activate(Team,Player.Gun);
+            if (Team.health.Ready && nearby && k!=null && k.eKey.wasPressedThisFrame) nearby.Activate(Team,Player.Gun);
             double before=Time.realtimeSinceStartupAsDouble;
             long bytes=System.GC.GetAllocatedBytesForCurrentThread();
             Team.field.Begin(Player.Position,balance.pathsPerFrame);
@@ -180,7 +184,7 @@ namespace Field
             frameMs=Mathf.Lerp(frameMs,Time.unscaledDeltaTime*1000,.08f);
             traces.Tick();
             playerRig.Pose(Player.Velocity,Player.PoseStance,Player.Aiming ? Player.Pitch : 0,now<Player.ShotUntil,Player.Gun,Team.health,
-                Player.Holstered,Player.InCover,Player.Aiming || Player.Peeking || Mathf.Abs(Player.Lean)>.1f,Player.Lean);
+                Player.Holstered,Player.InCover,Player.Aiming || Player.Peeking || Mathf.Abs(Player.Lean)>.1f,Player.Lean,Player.Aiming);
             for(int i=0;i<rigs.Length;i++)
             {
                 var g=Team.guards[i];
@@ -206,7 +210,7 @@ namespace Field
                 if (GUI.Button(new(x-135,y-128,270,34),"Frame limit     "+cap+" fps"))
                     Application.targetFrameRate=cap=cap==60 ? 30 : 60;
                 lens.blur=blur=GUI.Toggle(new(x-130,y-78,250,30),blur,"   Camera motion blur");
-                GUI.Label(new(x-132,y-36,300,145),"F1  Range       F2  Vision       F3  Corners\nF4  Evidence   F5  Squad       F6  Yard\nF7  Load     F8  God mode     F10  Diagnostics\nF9  Navigation and vision wireframe\nC / Z    Crouch / prone      Q    Shoulder\n1 / 2  Equip   H  Holster   R  Reload   E  Use");
+                GUI.Label(new(x-132,y-36,300,145),"F1  Range       F2  Vision       F3  Corners\nF4  Evidence   F5  Squad       F6  Yard\nF7  Load     F8  God mode     F10  Diagnostics\nF9  Wireframe     F11  Close quarters\nC / Z    Crouch / prone      Q    Shoulder\n1 / 2  Equip   H  Holster   R  Reload   E  Use");
                 if (GUI.Button(new(x-135,y+112,270,34),"Resume")) Pause(false);
                 return;
             }
@@ -218,7 +222,15 @@ namespace Field
             GUI.Label(new(w-194,h-80,175,24),Player.Holstered ? "HOLSTERED" : $"{gunState.spec.name}      {gunState.Loaded:00}   /   {gunState.Stock:000}");
             string mod=gunState.spec.quietShots==0 ? "AUTO" : gunState.Quiet>0 ? "SUP   "+gunState.Quiet : "SUP   BROKEN";
             GUI.Label(new(w-194,h-58,175,24),Player.Holstered ? "H   /   DRAW" : gunState.Loading ? "RELOADING" : now<Player.EmptyUntil ? "EMPTY   /   R" : mod);
-            if (nearby) GUI.Box(new(x-72,y+78,144,28),"E    /    "+nearby.action);
+            if (!Team.health.Ready)
+            {
+                var status=Team.health.State==Condition.Unconscious ?
+                    $"UNCONSCIOUS    {Mathf.CeilToInt(Team.health.Duration*(1-Team.health.Progress))}s    /    Backspace reset" :
+                    Team.health.State.ToString();
+                GUI.Box(new(x-160,y+78,320,28),status);
+            }
+            else if (Player.Nearby!=null) GUI.Box(new(x-90,y+78,180,28),"F    /    Takedown");
+            else if (nearby) GUI.Box(new(x-72,y+78,144,28),"E    /    "+nearby.action);
             float size=Player.Holstered ? 0 : now<Player.HitUntil ? 8 : Player.Aiming ? 4 : 2;
             Bar(x-size/2,y-size/2,size,size,now<Player.HitUntil ? Color.red : Color.white);
             float damage=Mathf.Clamp01(1-(now-Team.health.HitAt)*2);
@@ -228,6 +240,13 @@ namespace Field
             foreach(var g in Team.guards)
             {
                 if (!g.life.Alive) continue;
+                if (g.life.Down)
+                {
+                    var sleep=view.WorldToScreenPoint(g.Position+Vector3.up*.62f);
+                    if (sleep.z>0 && (debug || !Physics.Linecast(view.transform.position,g.Position+Vector3.up*.4f,1)))
+                        GUI.Label(new(sleep.x-10,h-sleep.y,70,22),g.life.State==Condition.Unconscious ? "Zzz" : "Rising");
+                    continue;
+                }
                 awareness=Mathf.Max(awareness,g.eye.Meter);
                 var p=view.WorldToScreenPoint(g.Position+Vector3.up*2.15f);
                 if (p.z>0 && (g.eye.Visible || debug))
@@ -248,7 +267,7 @@ namespace Field
             GUI.Box(new(10,10,450,88+rigs.Length*19),"");
             GUI.Label(new(20,16,430,65),$"{Names[Lane]}   {frameMs:F1} ms    AI {aiMs:F2} ms   {allocated} B   {rigs.Length} agents\nPaths {f.Paths}   rays {f.Rays}   cells {f.Points}   swaps {f.Changes}   reports {Team.messages}\nID    Task     Zone    Strikes    Checks    Alert    Radio    Destination");
             foreach(var g in Team.guards)
-                GUI.Label(new(20,78+19*g.id,430,20),$"{g.id}    {(g.life.Alive ? g.Task.ToString() : "Down")}    Z{g.eye.Zone}    {g.eye.Strikes}    {g.eye.Checks}    {g.eye.Alert}    {g.Reporting}    {f.Slot(g.id):F0}");
+                GUI.Label(new(20,78+19*g.id,430,20),$"{g.id}    {(!g.life.Alive ? "Dead" : !g.life.Ready ? g.life.State.ToString() : g.Helping!=null ? "Assist" : g.Task.ToString())}    Z{g.eye.Zone}    {g.eye.Strikes}    {g.eye.Checks}    {g.eye.Alert}    {g.Reporting}    {f.Slot(g.id):F0}");
         }
     }
 }
