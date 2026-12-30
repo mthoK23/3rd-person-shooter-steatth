@@ -227,6 +227,8 @@ namespace Field.Tests
             yield return new WaitForSeconds(.4f);
             Assert.True(rig.WeaponVisible);
             Assert.True(player.InCover);
+            Assert.Greater(Vector3.Dot(motor.transform.forward,player.WallNormal),.95f);
+            Assert.Less(motor.transform.forward.z,-.95f);
             Assert.False(player.Peeking);
             if (SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
                 Capture(range.view,"Cover");
@@ -237,12 +239,14 @@ namespace Field.Tests
             Assert.True(rig.Transitioning);
             yield return new WaitForSeconds(.17f);
             Assert.AreEqual(11,player.Gun.Loaded);
+            Assert.Greater(motor.transform.forward.z,.75f);
             if (SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
                 Capture(range.view,"Raise");
             yield return new WaitForSeconds(.7f);
             Assert.False(player.Peeking);
             Assert.False(rig.Transitioning);
             Assert.AreEqual(1,player.PoseStance);
+            Assert.Less(motor.transform.forward.z,-.95f);
             input=new() { holster=true };
             yield return null;
             input=default;

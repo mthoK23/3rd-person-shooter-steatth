@@ -67,3 +67,8 @@ The final isolated Unity run passed 39 EditMode and 30 PlayMode checks. Rendered
 
 ## Alert camera
 During a lane, each guard can trigger focus only on their first direct confirmation. A new witness during an ongoing confirmed fight or heightened search cannot restart it. A fresh witness after the response ends can trigger it. The persistent patrol alert flag alone does not lock out future witnesses. All 14 cooperation checks passed.
+
+## Movement and stances
+Standing and crouching use independently blended leg mixers with a common stride clock. Diagonals combine forward, lateral and backward movement continuously. WASD acceleration and body turns are damped. Gamepad sticks can supply movement and camera input alongside the existing keyboard and mouse actions. The missing forward crouch take uses a blended walk, a low idle and a two-bone foot adjustment. Hands use the same joint solver to converge on the armed grip.
+
+Cover faces along the surface normal until aim or fire, with a longer release distance to reduce edge flicker. Small interaction props no longer trigger cover. All 46 EditMode checks passed, including 30 and 60 Hz steering simulations and a 360-degree blend sweep.

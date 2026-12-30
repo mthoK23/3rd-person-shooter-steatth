@@ -13,11 +13,16 @@ namespace Field
         {
             var k=Keyboard.current;
             var m=Mouse.current;
-            if (k==null || m==null) return default;
+            var pad=Gamepad.current;
+            Vector2 stick=pad==null ? default : pad.leftStick.ReadValue();
+            Vector2 pan=pad==null ? default : pad.rightStick.ReadValue()*(1300*Time.unscaledDeltaTime);
+            Vector3 move=k==null ? default : new Vector3(k.dKey.ReadValue()-k.aKey.ReadValue(),0,k.wKey.ReadValue()-k.sKey.ReadValue());
+            if (stick.sqrMagnitude>move.sqrMagnitude) move=new(stick.x,0,stick.y);
+            if (k==null || m==null) return new Commands { move=move, look=pan };
             return new Commands
             {
-                move=new Vector3(k.dKey.ReadValue()-k.aKey.ReadValue(),0,k.wKey.ReadValue()-k.sKey.ReadValue()),
-                look=m.delta.ReadValue(), aim=m.rightButton.isPressed,
+                move=move,
+                look=m.delta.ReadValue()+pan, aim=m.rightButton.isPressed,
                 held=m.leftButton.isPressed, press=m.leftButton.wasPressedThisFrame,
                 crouch=k.cKey.wasPressedThisFrame, prone=k.zKey.wasPressedThisFrame,
                 shoulder=k.qKey.wasPressedThisFrame, sprint=k.leftShiftKey.isPressed,
@@ -33,6 +38,7 @@ namespace Field
         readonly Transform body;
         readonly Camera view;
         readonly Spotlight focus;
+        readonly Steering steering;
         readonly Squad squad;
         readonly Magazine[] gear;
         int slot;
@@ -41,7 +47,8 @@ namespace Field
         public Magazine Gun => gear[slot];
         public bool Aiming { get; private set; }
         public bool Holstered { get; private set; }
-        public bool InCover { get; private set; }
+        public bool InCover => steering.InCover;
+        public Vector3 WallNormal => steering.WallNormal;
         public bool Peeking { get; private set; }
         public int PoseStance => Peeking ? 0 : Stance;
         public float HitUntil, ShotUntil, EmptyUntil;
@@ -53,6 +60,7 @@ namespace Field
         public Operator(Squad team,Camera camera,Spotlight spotlight=null)
         {
             focus=spotlight; squad=team; view=camera; motor=team.target; body=motor.transform;
+            steering=new(body.eulerAngles.y);
             gear=new[]{new Magazine(team.tuning.pistol),new Magazine(team.tuning.rifle)};
         }
 
@@ -77,11 +85,11 @@ namespace Field
             yaw+=delta.x;
             pitch=Mathf.Clamp(pitch-delta.y,-60,66);
             var heading=Quaternion.Euler(0,yaw,0);
-            var move=heading*axes.normalized;
+            var move=heading*Vector3.ClampMagnitude(axes,1);
             float speed=Stance==2 ? 1.05f : Stance==1 ? 2.1f : run ? squad.tuning.sprint : squad.tuning.walk;
             bool trigger=!Holstered && (slot==1 ? input.held : input.press);
             Vector3 forward=heading*Vector3.forward;
-            InCover=!run && Stance!=2 && Physics.Raycast(Position+Vector3.up*.82f,forward,1.12f,1);
+            steering.Probe(Position,forward,move,!run && Stance!=2);
             bool lowWall=InCover && Stance==1 && !Holstered &&
                 !Physics.Raycast(Position+Vector3.up*1.44f,forward,1.12f,1);
             if (!lowWall || Gun.Loading || now<swap) pendingPeekShot=false;
@@ -91,9 +99,11 @@ namespace Field
             motor.height=Mathf.Lerp(motor.height,h,blend);
             motor.center=Vector3.up*(motor.height*.5f);
             vertical=motor.isGrounded ? -2 : Mathf.Max(-20,vertical-22*dt);
-            motor.Move((move*speed*(Aiming ? .7f : 1)+Vector3.up*vertical)*dt);
-            if (Aiming || trigger || (!Holstered && (InCover || now<ShotUntil+.22f))) body.rotation=heading;
-            else if (move.sqrMagnitude>0) body.rotation=Quaternion.RotateTowards(body.rotation,Quaternion.LookRotation(move),dt*960);
+            var travel=steering.Travel(move,speed*(Aiming ? .7f : 1),dt);
+            motor.Move((travel+Vector3.up*vertical)*dt);
+            bool sighted=Aiming || trigger || Peeking || (!Holstered && now<ShotUntil+.22f);
+            Vector3 facing=sighted ? forward : InCover ? WallNormal : travel;
+            body.rotation=steering.Face(facing,dt,sighted);
             kick=Mathf.MoveTowards(kick,0,dt*9);
             Frame(Quaternion.Euler(pitch-kick,yaw,0));
             focus?.Frame(Time.unscaledDeltaTime);
@@ -133,7 +143,7 @@ namespace Field
             Vector3 goal=ray.origin+dir*110;
             if (Physics.Raycast(ray.origin,dir,out var intent,110,1 | 1<<9)) goal=intent.point+dir*.04f;
             Vector3 chest=Position+Vector3.up*(motor.height*.81f);
-            Vector3 muzzle=chest+body.right*.19f+ray.direction*.57f;
+            Vector3 muzzle=chest+Quaternion.Euler(0,yaw,0)*Vector3.right*.19f+ray.direction*.57f;
             if (Shot(chest,muzzle,goal,out var hit))
             {
                 goal=hit.point;

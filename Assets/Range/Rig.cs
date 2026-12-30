@@ -14,8 +14,10 @@ namespace Field
         AnimationClipPlayable death;
         Animator animator;
         Transform hips, spine, hand, barrel;
-        Transform[] thighs, shins;
-        float crouch, prone, pitch, load, hit, fire, dying;
+        Transform support, leftArm, leftElbow, rightArm, rightElbow;
+        float gripWeight;
+        Transform[] thighs, shins, feet;
+        float crouch, prone, pitch, load, hit, fire, dying, tuck, lean;
         bool dead;
 
         public void Bind(GameObject model,AnimationClip[] clips,AvatarMask mask,Material suit,Material gun)
@@ -33,8 +35,14 @@ namespace Field
             hips=animator.GetBoneTransform(HumanBodyBones.Hips);
             spine=animator.GetBoneTransform(HumanBodyBones.Spine);
             hand=animator.GetBoneTransform(HumanBodyBones.RightHand);
+            support=animator.GetBoneTransform(HumanBodyBones.LeftHand);
+            leftArm=animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+            leftElbow=animator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+            rightArm=animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+            rightElbow=animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
             thighs=new[]{animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg),animator.GetBoneTransform(HumanBodyBones.RightUpperLeg)};
             shins=new[]{animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg),animator.GetBoneTransform(HumanBodyBones.RightLowerLeg)};
+            feet=new[]{animator.GetBoneTransform(HumanBodyBones.LeftFoot),animator.GetBoneTransform(HumanBodyBones.RightFoot)};
             var receiver=GameObject.CreatePrimitive(PrimitiveType.Cube);
             Destroy(receiver.GetComponent<Collider>());
             receiver.layer=2;
@@ -58,8 +66,8 @@ namespace Field
         {
             float dt=Time.deltaTime, blend=1-Mathf.Exp(-21*dt);
             var local=transform.InverseTransformDirection(velocity);
-            motion.Move(local,stance,blend);
-            motion.Weapon(holstered,cover,aiming,firing,local.z>3.25f,dt,blend);
+            motion.Move(local,stance,dt);
+            motion.Weapon(holstered,cover,aiming,firing,local.z>3.25f,dt);
             if (!dead && WeaponVisible!=motion.WeaponVisible) barrel.gameObject.SetActive(motion.WeaponVisible);
             if (!health.Alive && !dead)
             {
@@ -71,8 +79,12 @@ namespace Field
             dying=Mathf.MoveTowards(dying,dead ? 1 : 0,dt*7);
             layers.SetInputWeight(2,dying);
             fire=Mathf.Lerp(fire,firing ? 1 : 0,blend);
+            bool steady=!holstered && !gun.Loading && (!cover || aiming || firing) && (aiming || firing || local.z<=3.25f);
+            gripWeight=Mathf.Lerp(gripWeight,steady ? 1 : 0,1-Mathf.Exp(-14*dt));
             pitch=Mathf.Lerp(pitch,aim,blend);
-            crouch=Mathf.Lerp(crouch,Mathf.Max(0,(stance==1 ? 1 : 0)-motion.LowWeight),blend);
+            crouch=motion.CrouchWeight;
+            tuck=Mathf.Lerp(tuck,cover && !aiming && !firing ? 1 : 0,blend);
+            lean=Mathf.Lerp(lean,Mathf.Clamp(local.x*1.4f,-6,6),1-Mathf.Exp(-10*dt));
             prone=Mathf.Lerp(prone,stance==2 ? 1 : 0,blend);
             load=Mathf.Lerp(load,gun.Loading ? 1 : 0,blend);
             hit=Mathf.Clamp01(1-(Time.time-health.HitAt)*5);
@@ -83,16 +95,56 @@ namespace Field
         {
             if (dead || !animator) return;
             var axis=transform.right;
-            hips.position-=Vector3.up*(crouch*.44f+prone*.72f);
+            if (crouch>.005f) FitCrouch();
+            hips.position-=Vector3.up*(prone*.72f);
             hips.Rotate(axis,prone*83,Space.World);
+            spine.Rotate(axis,pitch*.72f+crouch*(12-9*tuck)-22*prone+load*16-hit*9-fire*3,Space.World);
+            spine.Rotate(transform.forward,-lean,Space.World);
+            Quaternion facing=transform.rotation*Quaternion.Euler(pitch+load*28-fire*5+tuck*64,0,0);
+            if (gripWeight>.005f)
+            {
+                var shoulder=transform.position+Vector3.up*(1.37f-.4f*crouch-.95f*prone);
+                var grip=shoulder+facing*new Vector3(.14f,-.045f,.34f-fire*.045f);
+                FitLimb(rightArm,rightElbow,hand,grip,transform.right*.6f-Vector3.up,gripWeight);
+                float reach=barrel.lossyScale.z>.4f ? .17f : .055f;
+                FitLimb(leftArm,leftElbow,support,hand.position+facing*new Vector3(-.05f,.01f,reach),
+                    -transform.right*.45f-Vector3.up,gripWeight);
+            }
+            barrel.SetPositionAndRotation(hand.position+facing*new Vector3(0,.055f,barrel.lossyScale.z*.3f),facing);
+        }
+
+        void FitCrouch()
+        {
+            Vector3 left=feet[0].position, right=feet[1].position;
+            float height=hips.position.y-transform.position.y;
+            hips.position+=Vector3.up*((.63f-height)*crouch);
             for(int i=0;i<2;i++)
             {
-                thighs[i].Rotate(axis,-61*crouch,Space.World);
-                shins[i].Rotate(axis,112*crouch,Space.World);
+                Vector3 target=transform.InverseTransformPoint(i==0 ? left : right);
+                float sign=i==0 ? -1 : 1;
+                target.x=sign*Mathf.Clamp(target.x*sign,.135f,.32f);
+                target.y=Mathf.Clamp(target.y,.09f,.21f);
+                target.z=Mathf.Clamp(target.z,-.39f,.39f);
+                FitLimb(thighs[i],shins[i],feet[i],transform.TransformPoint(target),
+                    transform.forward+transform.right*(sign*.28f),crouch);
             }
-            spine.Rotate(axis,pitch*.78f+13*crouch-22*prone+load*19-hit*12-fire*3,Space.World);
-            Quaternion facing=transform.rotation*Quaternion.Euler(pitch+load*28-fire*5,0,0);
-            barrel.SetPositionAndRotation(hand.position+facing*new Vector3(0,.055f,barrel.lossyScale.z*.3f),facing);
+        }
+
+        static void FitLimb(Transform start,Transform joint,Transform end,Vector3 target,Vector3 pole,float weight)
+        {
+            var rotation=end.rotation;
+            float a=Vector3.Distance(start.position,joint.position);
+            float b=Vector3.Distance(joint.position,end.position);
+            Vector3 reach=target-start.position;
+            float d=Mathf.Clamp(reach.magnitude,.05f,a+b-.001f);
+            float along=(a*a-b*b+d*d)/(2*d);
+            var side=Vector3.ProjectOnPlane(pole,reach).normalized;
+            var bend=reach.normalized*along+side*Mathf.Sqrt(Mathf.Max(0,a*a-along*along));
+            var turn=Quaternion.FromToRotation(joint.position-start.position,bend);
+            start.rotation=Quaternion.Slerp(Quaternion.identity,turn,weight)*start.rotation;
+            turn=Quaternion.FromToRotation(end.position-joint.position,target-joint.position);
+            joint.rotation=Quaternion.Slerp(Quaternion.identity,turn,weight)*joint.rotation;
+            end.rotation=rotation;
         }
 
         void OnDestroy()

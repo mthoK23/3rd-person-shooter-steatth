@@ -6,30 +6,37 @@ namespace Field
 {
     public sealed class MotionLayers
     {
-        enum Gait { Idle, Walk, Run, Back, Left, Right, LowIdle, LowLeft, LowRight }
+        enum Gait { Idle, Walk, Run, Back, Left, Right }
         enum Arms { Ready, Fire, Run, Cover, Raise }
 
-        readonly AnimationMixerPlayable legs, arms;
+        readonly AnimationMixerPlayable legs, standing, crouched, arms;
         readonly AnimationLayerMixerPlayable layers;
         readonly AnimationClipPlayable shot, gunplay;
-        readonly float strideLength;
+        float phase;
+        public float CrouchWeight => legs.GetInputWeight(1);
         float armed=1, transition, hold;
         bool raised, firing;
         public bool WeaponVisible => armed>.35f;
         public bool Transitioning => transition>0;
-        public float LowWeight => legs.GetInputWeight((int)Gait.LowIdle)
-            + legs.GetInputWeight((int)Gait.LowLeft)+legs.GetInputWeight((int)Gait.LowRight);
-
         public MotionLayers(PlayableGraph graph,AnimationLayerMixerPlayable output,AnimationClip[] clips,AvatarMask mask)
         {
             layers=output;
             // Adventure locomotion supplies the full pose when the masked layer fades out.
-            legs=Mixer(graph,clips,new[]{10,11,12,11,13,14,15,16,17});
+            legs=AnimationMixerPlayable.Create(graph,2);
+            standing=Mixer(graph,clips,new[]{10,11,12,11,13,14});
+            crouched=Mixer(graph,clips,new[]{15,11,12,11,16,17});
+            legs.ConnectInput(0,standing,0,1);
+            legs.ConnectInput(1,crouched,0,0);
+            for(int i=1;i<6;i++)
+            {
+                standing.GetInput(i).SetSpeed(0);
+                crouched.GetInput(i).SetSpeed(0);
+            }
             arms=Mixer(graph,clips,new[]{0,6,2,8,9});
             layers.ConnectInput(0,legs,0,1);
             layers.ConnectInput(1,arms,0,1);
             layers.SetLayerMaskFromAvatarMask(1,mask);
-            strideLength=clips[11].length;
+
             shot=(AnimationClipPlayable)arms.GetInput((int)Arms.Fire);
             gunplay=(AnimationClipPlayable)arms.GetInput((int)Arms.Raise);
             gunplay.SetSpeed(0);
@@ -52,33 +59,61 @@ namespace Field
             }
         }
 
-        public void Move(Vector3 local,int stance,float blend)
+        public static float DirectionWeight(Vector3 local,int index)
         {
-            local.y=0;
-            float speed=local.magnitude;
-            bool low=stance==1;
-            Gait gait;
-            if (speed<.18f) gait=low ? Gait.LowIdle : Gait.Idle;
-            else if (Mathf.Abs(local.x)>Mathf.Abs(local.z))
-                gait=local.x<0 ? (low ? Gait.LowLeft : Gait.Left) : (low ? Gait.LowRight : Gait.Right);
-            else gait=local.z<0 ? Gait.Back : speed>3.25f ? Gait.Run : Gait.Walk;
-            Blend(legs,(int)gait,blend);
-            var current=legs.GetInput((int)gait);
-            if (gait==Gait.Idle || gait==Gait.LowIdle) return;
-            float rate=Mathf.Clamp(speed/(gait==Gait.Run ? 5 : 2),.65f,1.6f);
-            if (gait==Gait.Back)
+            float total=Mathf.Abs(local.x)+Mathf.Abs(local.z);
+            float moving=Mathf.SmoothStep(0,1,total/.65f);
+            if (index==0) return 1-moving;
+            if (total<.0001f) return 0;
+            float running=Mathf.SmoothStep(0,1,(local.z-2.25f)/1.6f);
+            float distance=(Gait)index switch
             {
-                // Reverse the adventure walk. The pack has no backward cycle.
-                if (current.GetTime()<=0 || current.GetTime()>strideLength)
-                    current.SetTime(strideLength);
-                rate=-rate;
-            }
-            current.SetSpeed(rate);
+                Gait.Walk => Mathf.Max(0,local.z)*(1-running),
+                Gait.Run => Mathf.Max(0,local.z)*running,
+                Gait.Back => Mathf.Max(0,-local.z),
+                Gait.Left => Mathf.Max(0,-local.x),
+                _ => Mathf.Max(0,local.x)
+            };
+            return moving*distance/total;
         }
 
-        public void Weapon(bool holstered,bool cover,bool aim,bool fire,bool run,float dt,float blend)
+        public void Move(Vector3 local,int stance,float dt)
         {
-            armed=Mathf.MoveTowards(armed,holstered ? 0 : 1,dt*7);
+            local.y=0;
+            float blend=1-Mathf.Exp(-16*dt);
+            float low=Mathf.Lerp(CrouchWeight,stance==1 ? 1 : 0,blend);
+            legs.SetInputWeight(0,1-low);
+            legs.SetInputWeight(1,low);
+            float speed=local.magnitude;
+            float frequency=Mathf.Lerp(speed/1.85f,speed/3.4f,Mathf.Clamp01((speed-2)/2));
+            phase=Mathf.Repeat(phase+dt*Mathf.Min(frequency,2),1);
+            for(int i=0;i<6;i++)
+            {
+                float target=DirectionWeight(local,i);
+                float weight=Mathf.Lerp(standing.GetInputWeight(i),target,blend);
+                standing.SetInputWeight(i,weight);
+                // Retain a bent-knee base when no forward crouch clip is available.
+                bool longitudinal=i>0 && i<4;
+                float lowWeight=longitudinal ? target*.56f : target;
+                if (i==0) lowWeight+=.44f*(DirectionWeight(local,1)+DirectionWeight(local,2)+DirectionWeight(local,3));
+                crouched.SetInputWeight(i,Mathf.Lerp(crouched.GetInputWeight(i),lowWeight,blend));
+                if (i==0) continue;
+                float time=i==(int)Gait.Back ? 1-phase : phase;
+                Sample(standing,i,time);
+                Sample(crouched,i,time);
+            }
+        }
+
+        static void Sample(AnimationMixerPlayable mixer,int i,float phase)
+        {
+            if (mixer.GetInputWeight(i)<.0001f) return;
+            var source=(AnimationClipPlayable)mixer.GetInput(i);
+            source.SetTime(phase*source.GetAnimationClip().length);
+        }
+
+        public void Weapon(bool holstered,bool cover,bool aim,bool fire,bool run,float dt)
+        {
+            armed=Mathf.Lerp(armed,holstered ? 0 : 1,1-Mathf.Exp(-19*dt));
             layers.SetInputWeight(1,armed);
             hold=fire ? .28f : Mathf.Max(0,hold-dt);
             bool lift=cover && !holstered && (aim || hold>0);
@@ -98,7 +133,7 @@ namespace Field
                 transition=Mathf.Max(0,transition-dt);
                 pose=Arms.Raise;
             }
-            Blend(arms,(int)pose,blend);
+            Blend(arms,(int)pose,1-Mathf.Exp(-(pose==Arms.Fire ? 25 : 14)*dt));
         }
     }
 }
