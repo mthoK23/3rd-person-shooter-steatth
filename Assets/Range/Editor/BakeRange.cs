@@ -107,6 +107,8 @@ namespace Field.Editor
             var session=new GameObject("FIELD    /    01").AddComponent<RangeSession>();
             session.balance=AssetDatabase.LoadAssetAtPath<Balance>(Folder+"Baseline.asset");
             if (!session.balance) session.balance=Asset(ScriptableObject.CreateInstance<Balance>(),"Baseline.asset");
+            session.alertSound=AssetDatabase.LoadAssetAtPath<AudioClip>(
+                System.IO.Directory.GetFiles("Assets/Range","*Alert*.mp3").Single().Replace('\\','/'));
             session.model=AssetDatabase.LoadAssetAtPath<GameObject>(Pack+"X Bot.fbx");
             if (!session.model.GetComponent<Animator>().isHuman) throw new System.Exception("Missing humanoid model");
             ExtractAdventure();

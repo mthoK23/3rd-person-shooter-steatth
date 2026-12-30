@@ -22,7 +22,8 @@ namespace Field
         public Weapon rifle = new("AR", 30, 150, 28, 0, .095f, 1.65f, .009f);
         public Weapon guard = new("Patrol", 12, 360, 9, 0, .17f, 2.5f, .049f);
         public Vector3 ranges = new(7, 18, 36), halfAngles = new(68, 52, 27), rates = new(81, 42, 19);
-        [Range(1,2)] public float grace = 1.45f;
+        [Range(1,2)] public float grace = 1.95f;
+        [Range(0,1)] public float glanceDelay=.35f;
         public float decay = 21, reportDelay = .85f, radioRange = 29, walk = 4.6f, sprint = 7.7f;
         [Range(1,6)] public int pathsPerFrame = 2;
     }

@@ -133,6 +133,7 @@ namespace Field
                     engaged=true;
                     contactSent=false;
                     hold=eye.ReadyAt;
+                    squad.Spotted?.Invoke(this);
                     nextPlan=0;
                 }
                 return;

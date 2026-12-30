@@ -57,6 +57,30 @@ namespace Field.Tests
             Assert.True(s.guards[1].Busy);
         }
 
+        [TestCase(0,1), TestCase(1,0)]
+        public void FirstSpotterOwnsFocus(int first,int second)
+        {
+            var camera=root.AddComponent<Camera>();
+            camera.enabled=false;
+            root.AddComponent<Lens>();
+            var focus=new Spotlight(camera,null,s);
+            try
+            {
+                s.Spotted(s.guards[second]);
+                Assert.IsNull(focus.Subject);
+                foreach (var g in s.guards)
+                    for(int i=0;i<14;i++) g.eye.Observe(s.tuning,0,1,i*.1f,.1f);
+                s.Spotted(s.guards[first]);
+                s.Spotted(s.guards[second]);
+                Assert.AreSame(s.guards[first],focus.Subject);
+                focus.Frame(1.5f);
+                s.Spotted(s.guards[second]);
+                Assert.IsNull(focus.Subject);
+                Assert.AreEqual(1,Time.timeScale);
+            }
+            finally { focus.Stop(); }
+        }
+
         [TestCase(10), TestCase(100)]
         public void Interrupt(int damage)
         {

@@ -18192,6 +18192,17 @@ MonoBehaviour:
   - {fileID: 7400000, guid: 956e98a3a19ddae44bfbd2512df681ce, type: 2}
   - {fileID: 7400000, guid: 7de4c4ed413335e4baef7af408f8ed43, type: 2}
   - {fileID: 7400000, guid: 577c2305c1ada514c889933996e75ee7, type: 2}
+  - {fileID: 7400000, guid: 3384f38b3635ab84198bb25ef1c762c8, type: 2}
+  - {fileID: 7400000, guid: 13122513d621394458afc9271ea5741f, type: 2}
+  - {fileID: 7400000, guid: 05e5a637d0adc1249adc4af3eb61fa52, type: 2}
+  - {fileID: 7400000, guid: 90176029e8d347b41bcd624c38faea70, type: 2}
+  - {fileID: 7400000, guid: 135cb6c2475798445abb0e86b32dc0ca, type: 2}
+  - {fileID: 7400000, guid: fa83182db396ed643a648ea443c38312, type: 2}
+  - {fileID: 7400000, guid: ebb5d277d229d52408824a3eb9c2ce53, type: 2}
+  - {fileID: 7400000, guid: effbf75aac39ded4787f080011fa2dac, type: 2}
+  - {fileID: 7400000, guid: b305e79b0f6df674ea21408ad1b39045, type: 2}
+  - {fileID: 7400000, guid: b6c950be661a39046b882315d39394b4, type: 2}
+  alertSound: {fileID: 8300000, guid: 15eeb4260841d00489aba4071f737018, type: 3}
   upper: {fileID: 31900000, guid: d59d51e606ae16748a49e7365f25aee2, type: 2}
   playerSuit: {fileID: 2100000, guid: 3850d6867c98de846b1636dfa2216677, type: 2}
   guardSuit: {fileID: 2100000, guid: 02cad48575cbfe641be093b45ae52d7a, type: 2}

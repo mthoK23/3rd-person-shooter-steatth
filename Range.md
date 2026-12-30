@@ -54,3 +54,6 @@ Verified 27 EditMode and 25 PlayMode cases. On the shared character rig, walk, r
 
 ## Adventure extraction
 Field > Extract adventure and cover clips reads 22 Action Adventure FBXs plus Cover Idle and Gunplay. All 24 have separate humanoid .anim assets under Data/Adventure. Horizontal travel stays with the character controller. The standalone Gunplay clip retains the full performance for editing.
+
+## Confirmed sight
+Initial glances stay in Zone 1 for 0.35 seconds before the distance floor applies. The third strike keeps its immediate investigation rule. Direct confirmation grants 1.95 game seconds of grace. The first witness triggers one red camera focus and the imported alert at 0.71 seconds, immediately before the audible onset. Focus lasts 1.35 real seconds at 0.75 speed unless sight breaks or the guard dies. Pause suspends it. Another guard cannot take over until the confirmed group has lost sight. Reports and sounds never trigger focus. Verified the rendered focus and 29 EditMode plus 29 PlayMode tests.

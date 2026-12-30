@@ -32,6 +32,7 @@ namespace Field
         readonly CharacterController motor;
         readonly Transform body;
         readonly Camera view;
+        readonly Spotlight focus;
         readonly Squad squad;
         readonly Magazine[] gear;
         int slot;
@@ -44,9 +45,9 @@ namespace Field
         public Vector3 Position => body.position;
         public Vector3 Velocity => motor.velocity;
 
-        public Operator(Squad team,Camera camera)
+        public Operator(Squad team,Camera camera,Spotlight spotlight=null)
         {
-            squad=team; view=camera; motor=team.target; body=motor.transform;
+            focus=spotlight; squad=team; view=camera; motor=team.target; body=motor.transform;
             gear=new[]{new Magazine(team.tuning.pistol),new Magazine(team.tuning.rifle)};
         }
 
@@ -80,6 +81,7 @@ namespace Field
             else if (move.sqrMagnitude>0) body.rotation=Quaternion.RotateTowards(body.rotation,Quaternion.LookRotation(move),dt*960);
             kick=Mathf.MoveTowards(kick,0,dt*9);
             Frame(Quaternion.Euler(pitch-kick,yaw,0));
+            focus?.Frame(Time.unscaledDeltaTime);
             if (run || !trigger || now<swap) return;
             if (Gun.Shoot(now,out bool quiet)) Fire(now,quiet);
             else if (Gun.Loaded==0) EmptyUntil=now+.4f;

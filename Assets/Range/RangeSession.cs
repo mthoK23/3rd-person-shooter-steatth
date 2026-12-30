@@ -13,6 +13,8 @@ namespace Field
         public Camera view;
         public GameObject model;
         public AnimationClip[] clips;
+        public AudioClip alertSound;
+        public Spotlight Focus { get; private set; }
         public AvatarMask upper;
         public Material playerSuit, guardSuit, gun, trail;
         public Station[] stations;
@@ -51,7 +53,8 @@ namespace Field
             motor.stepOffset=.26f;
             motor.skinWidth=.034f;
             Team=new(balance,motor,count);
-            Player=new(Team,view);
+            Focus=new(view,alertSound,Team);
+            Player=new(Team,view,Focus);
             playerRig=Suit(actor,playerSuit);
             traces=new(transform,trail);
             Team.Trace=traces.Show;
@@ -101,7 +104,7 @@ namespace Field
             paused=state;
             Cursor.visible=state;
             Cursor.lockState=state ? CursorLockMode.None : CursorLockMode.Locked;
-            Time.timeScale=state ? 0 : 1;
+            Focus.Pause(state);
         }
 
         void OnDestroy()
@@ -136,6 +139,7 @@ namespace Field
             if (paused) return;
             if (!Team.health.Alive)
             {
+                if (Focus.Subject!=null) Focus.Stop();
                 traces.Tick();
                 playerRig.Pose(default,0,0,false,Player.Gun,Team.health);
                 return;

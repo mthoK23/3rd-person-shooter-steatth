@@ -42,7 +42,8 @@ MonoBehaviour:
   ranges: {x: 7, y: 18, z: 36}
   halfAngles: {x: 68, y: 52, z: 27}
   rates: {x: 81, y: 42, z: 19}
-  grace: 1.45
+  grace: 1.95
+  glanceDelay: 0.35
   decay: 21
   reportDelay: 0.85
   radioRange: 29

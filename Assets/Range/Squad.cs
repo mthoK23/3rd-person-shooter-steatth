@@ -26,6 +26,7 @@ namespace Field
         public readonly CharacterController target;
         public readonly Vital health;
         public System.Action<Vector3,Vector3,bool> Trace;
+        public System.Action<Guard> Spotted;
         public int serial, messages, cleared;
         public Squad(Balance b,CharacterController player,int count)
         {

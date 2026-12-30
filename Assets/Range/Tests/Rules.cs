@@ -25,9 +25,13 @@ namespace Field.Tests
         public void Entry(int band, int floor)
         {
             a.Observe(b, band, 1, 0, .1f);
+            Assert.AreEqual(1,a.Zone);
+            a.Observe(b, band, 1, .3f, .1f);
+            Assert.AreEqual(1,a.Zone);
+            a.Observe(b, band, 1, .4f, .1f);
             Assert.That(a.Meter, Is.InRange((float)floor, 99f));
             float peak = a.Meter;
-            a.Observe(b, band, 0, .2f, .1f);
+            a.Observe(b, band, 0, .5f, .1f);
             Assert.Less(a.Meter, peak);
             Assert.IsFalse(a.Visible);
         }
@@ -35,6 +39,7 @@ namespace Field.Tests
         [TestCase(false), TestCase(true)]
         public void Recovery(bool hard)
         {
+            b.glanceDelay=0;
             a.Evidence(hard);
             for (int i = 0; i < 3; i++)
             {
@@ -59,10 +64,23 @@ namespace Field.Tests
             float t = 0;
             while (!a.Confirmed && t < 10) a.Observe(b,band,1,t+=.1f,.1f);
             Assert.True(a.Alert);
-            Assert.That(a.ReadyAt-t, Is.InRange(1f,2f));
+            Assert.That(a.ReadyAt-t, Is.EqualTo(1.95f).Within(.001f));
             a.Observe(b,-1,0,t+.1f,.1f);
             Assert.False(a.Visible);
             Assert.True(a.Alert);
+        }
+
+        [TestCase(0), TestCase(1)]
+        public void FleetingGlance(int band)
+        {
+            a.Observe(b,band,1,0,.1f);
+            a.Observe(b,-1,0,.1f,.1f);
+            a.Observe(b,-1,0,.7f,.6f);
+            Assert.Zero(a.Strikes);
+            Assert.Zero(a.Meter);
+            a.Observe(b,band,1,1,.1f);
+            Assert.AreEqual(1,a.Zone);
+            Assert.False(a.Alert);
         }
 
         [Test] public void LastQuietRound()

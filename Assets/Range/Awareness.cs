@@ -14,7 +14,8 @@ namespace Field
         public int Zone => Confirmed ? 3 : Meter >= 33 ? 2 : Meter > 0 ? 1 : 0;
         int previous = -1;
         bool incident;
-        float lost;
+        float lost, glanceUntil;
+        bool waiting;
 
         public static int Band(Balance b, float squared, float dot)
         {
@@ -35,6 +36,7 @@ namespace Field
             if (band < 0 || exposure <= 0)
             {
                 if (Visible) lost = now;
+                waiting=false;
                 previous = -1;
                 if (incident && now - lost >= .35f)
                 {
@@ -46,10 +48,25 @@ namespace Field
                 return;
             }
 
+            if (!Visible && Meter<6 && Strikes<3 && b.glanceDelay>0)
+            {
+                waiting=true;
+                glanceUntil=now+b.glanceDelay;
+            }
             bool entry = !Visible || band < previous;
             previous = band;
             Checks = 0;
             if (Confirmed) { Meter = 100; return; }
+            if (waiting)
+            {
+                if (now<glanceUntil)
+                {
+                    Meter=Mathf.Max(Meter,1+4*(1-(glanceUntil-now)/b.glanceDelay));
+                    return;
+                }
+                waiting=false;
+                entry=true;
+            }
             if (entry)
             {
                 float floor = (2 - band) * 33 + (Strikes >= 2 ? 10 : 0);

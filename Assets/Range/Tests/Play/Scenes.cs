@@ -81,6 +81,18 @@ namespace Field.Tests
             while(!guard.eye.Confirmed && Time.time<until) yield return null;
             Assert.True(guard.eye.Confirmed,"Near sight must confirm");
             Assert.True(guard.eye.Alert);
+            Assert.AreSame(guard,range.Focus.Subject);
+            Assert.AreEqual(.75f,Time.timeScale);
+            Assert.IsNotNull(range.alertSound);
+            range.Focus.Pause(true);
+            Assert.Zero(Time.timeScale);
+            range.Focus.Pause(false);
+            Assert.AreEqual(.75f,Time.timeScale);
+            yield return new WaitForSecondsRealtime(.46f);
+            Assert.Less(range.view.fieldOfView,40);
+            Assert.Greater(range.view.GetComponent<Lens>().alert,.9f);
+            if (SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
+                Capture(range.view,"Focus");
             while(Time.time<guard.eye.ReadyAt-.05f)
             {
                 Assert.AreEqual(12,guard.weapon.Loaded);
@@ -88,6 +100,9 @@ namespace Field.Tests
             }
             until=Time.time+1;
             while(guard.weapon.Loaded==12 && Time.time<until) yield return null;
+            Assert.IsNull(range.Focus.Subject);
+            Assert.AreEqual(1,Time.timeScale);
+            Assert.Zero(range.view.GetComponent<Lens>().alert);
             Assert.Less(guard.weapon.Loaded,12);
             Assert.AreEqual(100,team.health.HP);
             var last=guard.Memory;
