@@ -208,7 +208,9 @@ namespace Field.Editor
             foreach(var part in new[]{AvatarMaskBodyPart.Root,AvatarMaskBodyPart.LeftLeg,AvatarMaskBodyPart.RightLeg,AvatarMaskBodyPart.LeftFootIK,AvatarMaskBodyPart.RightFootIK})
                 mask.SetHumanoidBodyPartActive(part,false);
             session.upper=Asset(mask,"Upper.mask");
-            session.guardSuit=Paint("Patrol","9C4632");
+            const string enemies="Assets/Components/Prefabs/Enemy/";
+            session.patrol=AssetDatabase.LoadAssetAtPath<GameObject>(enemies+"Patrol.prefab").GetComponent<GuardActor>();
+            session.sentry=AssetDatabase.LoadAssetAtPath<GameObject>(enemies+"Sentry.prefab").GetComponent<GuardActor>();
             session.playerSuit=Paint("Operative","274D59");
             session.gun=AssetDatabase.LoadAssetAtPath<Material>(Fx+"GunMat.mat");
             session.trail=AssetDatabase.LoadAssetAtPath<Material>(Fx+"BulletTrailMat.mat");

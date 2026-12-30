@@ -108,3 +108,13 @@ Crouch speed is now adjustable on Baseline. At full input, 2.95 m/s closes on a 
 ## Component layout
 
 Under Assets/Components, Scripts/Player holds input, movement and magazine logic. Scripts/Enemy holds patrol behaviour, awareness, recovery and tactics. Scripts/Game holds shared animation, paired combat, health, scene management, feedback and UI. Editor and Tests stay inside Scripts with their assembly definitions. Extracted clips and the upper-body mask live in animations/clips, the alert in Audio, and tuning, navigation and rendering assets in Systems/Data.
+
+## Enemy prefabs
+
+Drag Patrol or Sentry from Assets/Components/Prefabs/Enemy into Scene 01 before Play. Placed guards join the active squad in addition to lane spawns. F1 has no automatic guards. Place each root on the walkable surface. Session startup snaps roots within two metres of the NavMesh and disables invalid placements with a warning. Leave the NavMeshAgent disabled in the prefab until the session loads the surface.
+
+Patrol Offset on Guard Actor sets the second waypoint in local coordinates, initially six metres forward. An unreachable sample outside the two-metre search falls back to the starting post. Sentry inherits Patrol and holds its post during routine duty. It can still respond to evidence, combat and wounded allies. The lane spawner supplies its own waypoints.
+
+Edit Patrol to change the shared body, collider, agent and rig. The nested Guard Rifle controls the visible weapon geometry. Damage and magazine settings remain on Baseline. Health, awareness, ammunition and rescue reservations are per instance. Scene rebuilds reference the saved prefabs and preserve prefab edits.
+
+Verified 58 EditMode and 37 PlayMode tests, including prefab inheritance, nested weapon references and mixed placed and spawned guards.

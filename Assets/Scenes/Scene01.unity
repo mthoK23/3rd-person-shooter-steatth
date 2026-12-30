@@ -18213,7 +18213,8 @@ MonoBehaviour:
   alertSound: {fileID: 8300000, guid: 15eeb4260841d00489aba4071f737018, type: 3}
   upper: {fileID: 31900000, guid: d59d51e606ae16748a49e7365f25aee2, type: 2}
   playerSuit: {fileID: 2100000, guid: 3850d6867c98de846b1636dfa2216677, type: 2}
-  guardSuit: {fileID: 2100000, guid: 02cad48575cbfe641be093b45ae52d7a, type: 2}
+  patrol: {fileID: 3209465854392664565, guid: 17303c22c804de149970acf4b675d14d, type: 3}
+  sentry: {fileID: 3140303611674348432, guid: fef93675c2879b140a7040adfe408b70, type: 3}
   gun: {fileID: 2100000, guid: 4a2780bc0ed8cb5499a8b05fdcb73dc1, type: 2}
   trail: {fileID: 2100000, guid: cf6917fc065af13468d7d051a191c5d2, type: 2}
   stations:

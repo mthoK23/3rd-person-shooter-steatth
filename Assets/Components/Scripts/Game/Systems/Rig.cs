@@ -36,6 +36,22 @@ namespace Field
                 skin.sharedMaterials=materials;
                 skin.updateWhenOffscreen=true;
             }
+            var receiver=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(receiver.GetComponent<Collider>());
+            receiver.layer=2;
+            receiver.GetComponent<Renderer>().sharedMaterial=gun;
+            barrel=receiver.transform;
+            barrel.SetParent(animator.GetBoneTransform(HumanBodyBones.RightHand),true);
+            var grip=Instantiate(receiver,barrel).transform;
+            grip.localPosition=new(0,-.75f,-.31f);
+            grip.localScale=new(.8f,1.1f,.21f);
+            Bind(animator,barrel,clips,mask);
+        }
+
+        public void Bind(Animator body,Transform weapon,AnimationClip[] clips,AvatarMask mask)
+        {
+            animator=body;
+            barrel=weapon;
             hips=animator.GetBoneTransform(HumanBodyBones.Hips);
             spine=animator.GetBoneTransform(HumanBodyBones.Spine);
             hand=animator.GetBoneTransform(HumanBodyBones.RightHand);
@@ -47,15 +63,6 @@ namespace Field
             thighs=new[]{animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg),animator.GetBoneTransform(HumanBodyBones.RightUpperLeg)};
             shins=new[]{animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg),animator.GetBoneTransform(HumanBodyBones.RightLowerLeg)};
             feet=new[]{animator.GetBoneTransform(HumanBodyBones.LeftFoot),animator.GetBoneTransform(HumanBodyBones.RightFoot)};
-            var receiver=GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Destroy(receiver.GetComponent<Collider>());
-            receiver.layer=2;
-            receiver.GetComponent<Renderer>().sharedMaterial=gun;
-            barrel=receiver.transform;
-            barrel.SetParent(hand,true);
-            var grip=Instantiate(receiver,barrel).transform;
-            grip.localPosition=new(0,-.75f,-.31f);
-            grip.localScale=new(.8f,1.1f,.21f);
             graph=PlayableGraph.Create("Field rig");
             layers=AnimationLayerMixerPlayable.Create(graph,4);
             actions=new ActionLayer(graph,layers,clips);

@@ -16,7 +16,8 @@ namespace Field
         public AudioClip alertSound;
         public Spotlight Focus { get; private set; }
         public AvatarMask upper;
-        public Material playerSuit, guardSuit, gun, trail;
+        public Material playerSuit, gun, trail;
+        public GuardActor patrol, sentry;
         public Station[] stations;
         [Range(1,24)] public int stressCount=16;
         public Squad Team { get; private set; }
@@ -42,7 +43,9 @@ namespace Field
         void Start()
         {
             nav=NavMesh.AddNavMeshData(surface);
-            int count=Lane==6 ? stressCount : counts[Lane];
+            var placed=FindObjectsByType<GuardActor>();
+            int generated=Lane==6 ? stressCount : counts[Lane];
+            int count=generated+placed.Length;
             Vector3 start=Lane==7 ? new(-22,.04f,-18) : Lane>=5 ? new(0,.04f,32) : new((Lane-2)*22,.04f,-18);
             var actor=new GameObject("Operative",typeof(Vital));
             actor.layer=8;
@@ -60,7 +63,22 @@ namespace Field
             traces=new(transform,trail);
             Team.Trace=traces.Show;
             rigs=new Rig[count];
-            for(int i=0;i<count;i++) Spawn(start,i);
+            for(int i=0;i<generated;i++) Spawn(start,i);
+            foreach(var guard in placed)
+            {
+                if (guard.gameObject.scene!=gameObject.scene) continue;
+                if (!NavMesh.SamplePosition(guard.transform.position,out var hit,2,1))
+                {
+                    Debug.LogWarning("Guard outside the NavMesh",guard);
+                    guard.gameObject.SetActive(false);
+                    continue;
+                }
+                guard.transform.position=hit.position;
+                var goal=guard.transform.TransformPoint(guard.patrolOffset);
+                int index=Team.guards.Count;
+                rigs[index]=guard.Join(this,NavMesh.SamplePosition(goal,out var end,2,1) ? end.position : hit.position);
+            }
+            if (Team.guards.Count!=count) System.Array.Resize(ref rigs,Team.guards.Count);
             lens=view.GetComponent<Lens>();
             lens.blur=blur;
             priorSync=QualitySettings.vSyncCount;
@@ -85,21 +103,11 @@ namespace Field
             Vector3 pos=start+new Vector3(x,0,z);
             if (Lane==7) pos=start+(i==0 ? new Vector3(0,0,4) : new Vector3(i==1 ? 6 : -6,0,16));
             if (!NavMesh.SamplePosition(pos,out var hit,5,1)) throw new System.InvalidOperationException("Guard off mesh "+i);
-            var actor=new GameObject("Patrol "+i,typeof(Vital),typeof(CapsuleCollider));
-            actor.layer=9;
-            actor.transform.SetPositionAndRotation(hit.position,Quaternion.Euler(0,Lane==7 ? 0 : 180,0));
-            var collider=actor.GetComponent<CapsuleCollider>();
-            collider.radius=.33f;
-            collider.height=1.8f;
-            collider.center=Vector3.up*.9f;
-            var agent=actor.AddComponent<NavMeshAgent>();
-            agent.radius=.42f;
-            agent.height=1.8f;
-            agent.avoidancePriority=35+i;
-            var post=hit.position+(Lane==1 ? Vector3.zero : new Vector3(i%2==0 ? 4 : -4,0,-5));
-            if (Lane==7) post=hit.position+Vector3.forward*(i==0 ? 0 : 6);
-            Team.guards.Add(new Guard(Team,actor.GetComponent<Vital>(),post,i));
-            rigs[i]=Suit(actor,guardSuit);
+            bool fixedPost=Lane==1 || (Lane==7 && i==0);
+            var actor=Instantiate(fixedPost ? sentry : patrol,hit.position,Quaternion.Euler(0,Lane==7 ? 0 : 180,0));
+            actor.name="Patrol "+i;
+            var offset=Lane==7 ? Vector3.forward*6 : new Vector3(i%2==0 ? 4 : -4,0,-5);
+            rigs[i]=actor.Join(this,hit.position+offset);
         }
 
         void Pause(bool state)

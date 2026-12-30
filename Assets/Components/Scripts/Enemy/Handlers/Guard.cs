@@ -45,8 +45,6 @@ namespace Field
             agent=actor.GetComponent<NavMeshAgent>();
             capsule=actor.GetComponent<CapsuleCollider>();
             agent.updateRotation=false;
-            agent.acceleration=24;
-            agent.stoppingDistance=.4f;
             weapon=new(b.guard);
             nextSense=Time.time + id*.017f;
             lastSense=Time.time;

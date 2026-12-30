@@ -9,6 +9,32 @@ namespace Field.Tests
 {
     public sealed class Scenes
     {
+        [UnityTest] public IEnumerator PlacedEnemiesJoinBeforeFirstTick()
+        {
+            RangeSession.Lane=1;
+            GuardActor patrol=null, sentry=null;
+            void Place(Scene scene,LoadSceneMode mode)
+            {
+                if (scene.name!="Scene01") return;
+                var session=Object.FindAnyObjectByType<RangeSession>();
+                patrol=Object.Instantiate(session.patrol,new Vector3(-22,0,-12),Quaternion.identity);
+                sentry=Object.Instantiate(session.sentry,new Vector3(-22,0,-9),Quaternion.identity);
+            }
+            SceneManager.sceneLoaded+=Place;
+            try { yield return SceneManager.LoadSceneAsync("Scene01"); }
+            finally { SceneManager.sceneLoaded-=Place; }
+            yield return null;
+            var range=Object.FindAnyObjectByType<RangeSession>();
+            Assert.AreEqual(3,range.Team.guards.Count);
+            foreach(var instance in new[]{patrol,sentry})
+            {
+                Assert.True(range.Team.guards.Exists(g=>g.life.gameObject==instance.gameObject));
+                Assert.True(instance.GetComponent<NavMeshAgent>().isOnNavMesh);
+                Assert.AreEqual(1,instance.GetComponentsInChildren<Animator>().Length);
+                Assert.True(instance.GetComponent<Rig>().WeaponVisible);
+            }
+        }
+
         [UnityTest] public IEnumerator Stations()
         {
             int[] counts={0,1,2,3,5,7,16};
@@ -26,7 +52,13 @@ namespace Field.Tests
                 Assert.AreEqual(12,range.Player.Gun.Loaded);
                 Assert.AreEqual(counts[lane]+1,Object.FindObjectsByType<Rig>().Length);
                 foreach(var g in range.Team.guards)
+                {
                     Assert.True(g.life.GetComponent<NavMeshAgent>().isOnNavMesh);
+                    var actor=g.life.GetComponent<GuardActor>();
+                    Assert.AreEqual(lane==1,actor.holdPost);
+                    Assert.AreSame(actor.body,g.life.GetComponentInChildren<Animator>());
+                    Assert.True(actor.weapon.IsChildOf(actor.body.transform));
+                }
                 yield return new WaitForSeconds(.3f);
                 Assert.LessOrEqual(range.Team.field.Paths,range.balance.pathsPerFrame);
                 if (lane==5 && SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
@@ -174,7 +206,7 @@ namespace Field.Tests
             var actor=new GameObject("Motion test",typeof(Vital),typeof(Rig));
             var rig=actor.GetComponent<Rig>();
             var life=actor.GetComponent<Vital>();
-            rig.Bind(range.model,range.clips,range.upper,range.guardSuit,range.gun);
+            rig.Bind(range.model,range.clips,range.upper,range.playerSuit,range.gun);
             var animator=actor.GetComponentInChildren<Animator>();
             var hip=animator.GetBoneTransform(HumanBodyBones.Hips);
             var knee=animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
