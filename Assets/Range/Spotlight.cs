@@ -11,6 +11,15 @@ namespace Field
         readonly Squad squad;
         float age;
         bool armed=true;
+        readonly System.Collections.Generic.HashSet<Guard> witnesses=new();
+
+        bool Responding(Guard except=null)
+        {
+            foreach (var guard in squad.guards)
+                if (guard!=except && guard.life.Alive &&
+                    (guard.eye.Confirmed || (guard.Busy && guard.eye.Alert))) return true;
+            return false;
+        }
         public Guard Subject { get; private set; }
         public float Speed => Subject==null ? 1 : .75f;
 
@@ -28,7 +37,9 @@ namespace Field
 
         void Begin(Guard witness)
         {
-            if (!armed || !witness.life.Alive || !witness.eye.Confirmed || !witness.eye.Visible) return;
+            if (!witness.life.Alive || !witness.eye.Confirmed || !witness.eye.Visible) return;
+            bool first=witnesses.Add(witness);
+            if (!armed || !first || Responding(witness)) return;
             Subject=witness;
             armed=false;
             age=0;
@@ -61,10 +72,7 @@ namespace Field
         {
             if (Subject==null)
             {
-                if (armed) return;
-                foreach (var g in squad.guards)
-                    if (g.life.Alive && g.eye.Confirmed) return;
-                armed=true;
+                if (!armed && !Responding()) armed=true;
                 return;
             }
             age+=elapsed;

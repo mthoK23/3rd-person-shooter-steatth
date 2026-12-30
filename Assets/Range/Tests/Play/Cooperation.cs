@@ -68,15 +68,30 @@ namespace Field.Tests
             {
                 s.Spotted(s.guards[second]);
                 Assert.IsNull(focus.Subject);
-                foreach (var g in s.guards)
+                void Spot(Guard g)
+                {
                     for(int i=0;i<14;i++) g.eye.Observe(s.tuning,0,1,i*.1f,.1f);
-                s.Spotted(s.guards[first]);
-                s.Spotted(s.guards[second]);
+                    s.Spotted(g);
+                }
+                Spot(s.guards[first]);
+                Spot(s.guards[second]);
                 Assert.AreSame(s.guards[first],focus.Subject);
                 focus.Frame(1.5f);
                 s.Spotted(s.guards[second]);
                 Assert.IsNull(focus.Subject);
                 Assert.AreEqual(1,Time.timeScale);
+                foreach (var g in s.guards)
+                {
+                    g.eye.Observe(s.tuning,-1,0,2,.1f);
+                    g.eye.Observe(s.tuning,-1,0,5,3);
+                }
+                focus.Frame(.1f);
+                Spot(s.guards[first]);
+                Assert.IsNull(focus.Subject);
+                s.guards[first].life.Damage(100);
+                focus.Frame(.1f);
+                Spot(s.guards[2]);
+                Assert.AreSame(s.guards[2],focus.Subject);
             }
             finally { focus.Stop(); }
         }

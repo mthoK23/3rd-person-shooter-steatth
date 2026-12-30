@@ -64,3 +64,6 @@ Press H to holster or draw. Keys 1 and 2 draw the chosen weapon. Holstering bloc
 In F1, face the blue barrier within 1.12 m. Cover Idle takes the upper body automatically. Crouch and aim to rise above low cover, then release to lower. A single hip-fire press waits for the muzzle to clear the low wall. Taller obstacles still block shots. Gunplay samples 0.32–0.80 seconds on the rise and 1.43–1.88 seconds on return, each blended over 0.27 seconds. No Grab fallback was added.
 
 The final isolated Unity run passed 39 EditMode and 30 PlayMode checks. Rendered previews covered the first-witness zoom, holstered stance, low cover and raise. Tests exercised single-shot consumption, returning to crouch, drawing and retaining ammunition, and movement in five directions. Sound onset was measured from the imported waveform. Output volume and physical input feel need listening and playtesting.
+
+## Alert camera
+During a lane, each guard can trigger focus only on their first direct confirmation. A new witness during an ongoing confirmed fight or heightened search cannot restart it. A fresh witness after the response ends can trigger it. The persistent patrol alert flag alone does not lock out future witnesses. All 14 cooperation checks passed.
