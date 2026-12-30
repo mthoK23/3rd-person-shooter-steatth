@@ -61,7 +61,7 @@ The run cycle previously displaced the hips nearly two metres forward before sna
 Verified 27 EditMode and 25 PlayMode cases. On the shared character rig, walk, run, backpedal and both strafes showed 1.7 to 6.1 cm peak horizontal hip offset and at least 25 degrees of knee movement. The final fall hip height measured 25 cm. The supplied recording shows paused gameplay, so it could not establish whether a separate freeze persists after resuming.
 
 ## Adventure extraction
-Field > Extract adventure and cover clips reads 22 Action Adventure FBXs plus Cover Idle and Gunplay. All 24 have separate humanoid .anim assets under Data/Adventure. Horizontal travel stays with the character controller. The standalone Gunplay clip retains the full performance for editing.
+Field > Extract adventure and cover clips reads 22 Action Adventure FBXs plus Cover Idle and Gunplay. All 24 have separate humanoid .anim assets under Assets/Components/animations/clips/Adventure. Horizontal travel stays with the character controller. The standalone Gunplay clip retains the full performance for editing.
 
 ## Confirmed sight
 Initial glances stay in Zone 1 for 0.35 seconds before the distance floor applies. The third strike keeps its immediate investigation rule. Direct confirmation grants 1.95 game seconds of grace. The first witness triggers one red camera focus and the imported alert at 0.71 seconds, immediately before the audible onset. Focus lasts 1.35 real seconds at 0.75 speed unless sight breaks or the guard dies. Pause suspends it. Another guard cannot take over until the confirmed group has lost sight. Reports and sounds never trigger focus. Verified the rendered focus and 29 EditMode plus 29 PlayMode tests.
@@ -96,7 +96,7 @@ A tall wall with one adjacent opening selects the exposed shoulder. Aim to lean,
 ## Scene 01 close quarters
 F11 selects a dedicated lane. Approach the nearest patrol from behind and press F when prompted. Both weapons and movement lock during the 0.88 second pair, then the attacker is released. Confirmed guards can counter within 1.25 m after their reaction grace. F8 also protects against guard takedowns. Unconscious characters keep HP, suspend their actions and wake after the configured 180 game seconds. Backspace resets the scenario if the player goes down.
 
-The five states are shared by health, player control, AI and animation. The ground pose, collapse, shortened rise and lower-body nudge are driven by action time. Downed allies create visible, reportable evidence. Only one guard can reserve a rescue. Close-quarters ranges, durations and crouch exposure are on Data/Baseline.asset. Outside the nearest band a low profile reduces initial exposure to 78 percent of the previous value for routine patrols. Close-range rates and confirmed grace remain intact.
+The five states are shared by health, player control, AI and animation. The ground pose, collapse, shortened rise and lower-body nudge are driven by action time. Downed allies create visible, reportable evidence. Only one guard can reserve a rescue. Close-quarters ranges, durations and crouch exposure are on Assets/Components/Systems/Data/Baseline.asset. Outside the nearest band a low profile reduces initial exposure to 78 percent of the previous value for routine patrols. Close-range rates and confirmed grace remain intact.
 
 Female Peek And Aim supplies frames 16–34 of each mirrored upper-body transition. Focused aim holds at the steady pose and fire blends to the Shooter clip. Hip-fire accelerates the peek. Low barriers continue to use Gunplay. 54 EditMode and 33 PlayMode checks passed including Scene 01 player initiation, ally discovery, messaging, assisted recovery, enemy initiation and timed player recovery with a shortened test clock.
 
@@ -104,3 +104,7 @@ Female Peek And Aim supplies frames 16–34 of each mirrored upper-body transiti
 The first interruption fixture found a helper could leave for a search point while waiting for its report. The helper now holds its reservation in place until the report completes or an interrupt arrives. Tests cover blocked and dead targets, duplicate starts, interruption by damage, alert retention, timed and assisted waking, both camera shoulders, and a single hip-fire press. Rechecked 36 PlayMode and 54 EditMode cases in the isolated project. Timed recovery uses accelerated test settings and validates the 180-second default separately. Scene 02 remains untouched.
 
 Crouch speed is now adjustable on Baseline. At full input, 2.95 m/s closes on a 1.65 m/s patrol by 1.30 m/s. Aiming retains the 70 percent movement multiplier.
+
+## Component layout
+
+Under Assets/Components, Scripts/Player holds input, movement and magazine logic. Scripts/Enemy holds patrol behaviour, awareness, recovery and tactics. Scripts/Game holds shared animation, paired combat, health, scene management, feedback and UI. Editor and Tests stay inside Scripts with their assembly definitions. Extracted clips and the upper-body mask live in animations/clips, the alert in Audio, and tuning, navigation and rendering assets in Systems/Data.

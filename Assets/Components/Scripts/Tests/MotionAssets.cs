@@ -17,7 +17,7 @@ namespace Field.Tests
         [TestCase("Nudge",27)]
         public void CloseAction(string name,int frames)
         {
-            var clip=AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Range/Data/"+name+".anim");
+            var clip=AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Components/animations/clips/"+name+".anim");
             Assert.True(clip.humanMotion);
             Assert.AreEqual(frames/30f,clip.length,.002f);
             Assert.AreEqual(name=="Ground",clip.isLooping);
@@ -48,7 +48,7 @@ namespace Field.Tests
         [TestCase("walking to dying")]
         public void InPlaceHumanoid(string name)
         {
-            var clip=AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Range/Data/"+name+".anim");
+            var clip=AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Components/animations/clips/"+name+".anim");
             Assert.IsNotNull(clip);
             Assert.True(clip.humanMotion);
             Assert.AreEqual(name!="walking to dying" && name!="Adventure/Gunplay",clip.isLooping);

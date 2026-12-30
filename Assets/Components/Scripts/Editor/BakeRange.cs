@@ -10,14 +10,15 @@ namespace Field.Editor
 {
     public static class BakeRange
     {
-        const string Folder="Assets/Range/Data/";
+        const string Folder="Assets/Components/Systems/Data/";
+        const string Clips=MotionRoot+"clips/";
         const string ScenePath="Assets/Scenes/Scene01.unity";
         const string Pack="Assets/Components/animations/Shooter Pack/";
         const string Fx="Assets/Bullet FX Pack Trail, Fire, Energy/Materials/";
 
         static T Asset<T>(T asset,string name) where T:Object
         {
-            string path=Folder+name;
+            string path=(asset is AnimationClip || asset is AvatarMask ? Clips : Folder)+name;
             T current=AssetDatabase.LoadAssetAtPath<T>(path);
             if (current) { EditorUtility.CopySerialized(asset,current); return current; }
             AssetDatabase.CreateAsset(asset,path);
@@ -161,8 +162,8 @@ namespace Field.Editor
         [MenuItem("Field/Extract adventure and cover clips")]
         public static void ExtractAdventure()
         {
-            if (!AssetDatabase.IsValidFolder(Folder+"Adventure"))
-                AssetDatabase.CreateFolder(Folder.TrimEnd('/'),"Adventure");
+            if (!AssetDatabase.IsValidFolder(Clips+"Adventure"))
+                AssetDatabase.CreateFolder(Clips.TrimEnd('/'),"Adventure");
             foreach(var path in System.IO.Directory.GetFiles(Adventure,"*.fbx"))
             {
                 string name=System.IO.Path.GetFileNameWithoutExtension(path);
@@ -178,7 +179,7 @@ namespace Field.Editor
         static AnimationClip[] AdventureClips() =>
             new[]{"Cover Idle","Gunplay","idle","walking","running","left cover sneak","right cover sneak",
                 "idle (4)","crouched sneaking left","crouched sneaking right"}
-                .Select(name=>AssetDatabase.LoadAssetAtPath<AnimationClip>(Folder+Extracted+name+".anim")).ToArray();
+                .Select(name=>AssetDatabase.LoadAssetAtPath<AnimationClip>(Clips+Extracted+name+".anim")).ToArray();
 
         [MenuItem("Field/Refresh in-place clips")]
         public static void RefreshMotion()
@@ -192,13 +193,13 @@ namespace Field.Editor
         public static void Build()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            if (!AssetDatabase.IsValidFolder("Assets/Range/Data")) AssetDatabase.CreateFolder("Assets/Range","Data");
+            if (!AssetDatabase.IsValidFolder("Assets/Components/Systems/Data")) AssetDatabase.CreateFolder("Assets/Components/Systems","Data");
             var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
             var session=new GameObject("FIELD    /    01").AddComponent<RangeSession>();
             session.balance=AssetDatabase.LoadAssetAtPath<Balance>(Folder+"Baseline.asset");
             if (!session.balance) session.balance=Asset(ScriptableObject.CreateInstance<Balance>(),"Baseline.asset");
             session.alertSound=AssetDatabase.LoadAssetAtPath<AudioClip>(
-                System.IO.Directory.GetFiles("Assets/Range","*Alert*.mp3").Single().Replace('\\','/'));
+                System.IO.Directory.GetFiles("Assets/Components/Audio","*Alert*.mp3").Single().Replace('\\','/'));
             session.model=AssetDatabase.LoadAssetAtPath<GameObject>(Pack+"X Bot.fbx");
             if (!session.model.GetComponent<Animator>().isHuman) throw new System.Exception("Missing humanoid model");
             ExtractAdventure();
