@@ -1,2 +1,7 @@
 ﻿<Solution>
+  <Project Path="Range.csproj" />
+  <Project Path="Assembly-CSharp.csproj" />
+  <Project Path="Range.Tests.csproj" />
+  <Project Path="Range.PlayTests.csproj" />
+  <Project Path="Range.Editor.csproj" />
 </Solution>
