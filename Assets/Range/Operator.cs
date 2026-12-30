@@ -7,7 +7,7 @@ namespace Field
     {
         public Vector3 move;
         public Vector2 look;
-        public bool crouch, prone, shoulder, sprint, pistol, rifle, reload, aim, press, held;
+        public bool crouch, prone, shoulder, sprint, holster, pistol, rifle, reload, aim, press, held;
 
         public static Commands Read()
         {
@@ -21,7 +21,7 @@ namespace Field
                 held=m.leftButton.isPressed, press=m.leftButton.wasPressedThisFrame,
                 crouch=k.cKey.wasPressedThisFrame, prone=k.zKey.wasPressedThisFrame,
                 shoulder=k.qKey.wasPressedThisFrame, sprint=k.leftShiftKey.isPressed,
-                pistol=k.digit1Key.wasPressedThisFrame, rifle=k.digit2Key.wasPressedThisFrame,
+                holster=k.hKey.wasPressedThisFrame, pistol=k.digit1Key.wasPressedThisFrame, rifle=k.digit2Key.wasPressedThisFrame,
                 reload=k.rKey.wasPressedThisFrame
             };
         }
@@ -36,9 +36,14 @@ namespace Field
         readonly Squad squad;
         readonly Magazine[] gear;
         int slot;
+        bool pendingPeekShot;
         float yaw, pitch=9, side=1, zoom, kick, vertical, swap;
         public Magazine Gun => gear[slot];
         public bool Aiming { get; private set; }
+        public bool Holstered { get; private set; }
+        public bool InCover { get; private set; }
+        public bool Peeking { get; private set; }
+        public int PoseStance => Peeking ? 0 : Stance;
         public float HitUntil, ShotUntil, EmptyUntil;
         public int Stance { get; private set; }
         public float Pitch => pitch;
@@ -59,10 +64,13 @@ namespace Field
             var axes=input.move;
             bool run=input.sprint && axes.sqrMagnitude>0 && Stance==0;
             int desired=input.pistol ? 0 : input.rifle ? 1 : slot;
-            Gun.Tick(now,run || desired!=slot);
-            if (desired!=slot) { slot=desired; swap=now+.15f; }
-            if (!run && input.reload) Gun.Reload(now);
-            Aiming=!run && input.aim && !Gun.Loading;
+            bool previous=Holstered;
+            if (input.holster) Holstered=!Holstered;
+            if (input.pistol || input.rifle) Holstered=false;
+            Gun.Tick(now,run || Holstered || desired!=slot);
+            if (desired!=slot || previous!=Holstered) { slot=desired; swap=now+.15f; }
+            if (!Holstered && !run && input.reload) Gun.Reload(now);
+            Aiming=!Holstered && !run && input.aim && !Gun.Loading;
             float blend=1-Mathf.Exp(-17*dt);
             zoom=Mathf.Lerp(zoom,Aiming ? 1 : 0,blend);
             Vector2 delta=input.look*Mathf.Lerp(.12f,.067f,zoom);
@@ -71,17 +79,30 @@ namespace Field
             var heading=Quaternion.Euler(0,yaw,0);
             var move=heading*axes.normalized;
             float speed=Stance==2 ? 1.05f : Stance==1 ? 2.1f : run ? squad.tuning.sprint : squad.tuning.walk;
-            float h=Stance==2 ? .62f : Stance==1 ? 1.12f : 1.8f;
+            bool trigger=!Holstered && (slot==1 ? input.held : input.press);
+            Vector3 forward=heading*Vector3.forward;
+            InCover=!run && Stance!=2 && Physics.Raycast(Position+Vector3.up*.82f,forward,1.12f,1);
+            bool lowWall=InCover && Stance==1 && !Holstered &&
+                !Physics.Raycast(Position+Vector3.up*1.44f,forward,1.12f,1);
+            if (!lowWall || Gun.Loading || now<swap) pendingPeekShot=false;
+            else if (trigger && motor.height<1.68f) pendingPeekShot=true;
+            Peeking=lowWall && (Aiming || trigger || pendingPeekShot || now<ShotUntil+.16f);
+            float h=PoseStance==2 ? .62f : PoseStance==1 ? 1.12f : 1.8f;
             motor.height=Mathf.Lerp(motor.height,h,blend);
             motor.center=Vector3.up*(motor.height*.5f);
             vertical=motor.isGrounded ? -2 : Mathf.Max(-20,vertical-22*dt);
             motor.Move((move*speed*(Aiming ? .7f : 1)+Vector3.up*vertical)*dt);
-            bool trigger=slot==1 ? input.held : input.press;
-            if (Aiming || trigger || now<ShotUntil+.22f) body.rotation=heading;
+            if (Aiming || trigger || (!Holstered && (InCover || now<ShotUntil+.22f))) body.rotation=heading;
             else if (move.sqrMagnitude>0) body.rotation=Quaternion.RotateTowards(body.rotation,Quaternion.LookRotation(move),dt*960);
             kick=Mathf.MoveTowards(kick,0,dt*9);
             Frame(Quaternion.Euler(pitch-kick,yaw,0));
             focus?.Frame(Time.unscaledDeltaTime);
+            if (pendingPeekShot)
+            {
+                if (motor.height<1.68f) return;
+                trigger=true;
+                pendingPeekShot=false;
+            }
             if (run || !trigger || now<swap) return;
             if (Gun.Shoot(now,out bool quiet)) Fire(now,quiet);
             else if (Gun.Loaded==0) EmptyUntil=now+.4f;

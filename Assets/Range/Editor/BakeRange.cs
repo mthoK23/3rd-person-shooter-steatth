@@ -52,6 +52,8 @@ namespace Field.Editor
                 if (binding.propertyName!="RootT.x" && binding.propertyName!="RootT.z") continue;
                 AnimationUtility.SetEditorCurve(copy,binding,AnimationCurve.Constant(0,clip.length,0));
             }
+            if (source==Adventure && (name=="idle (4)" || name.Contains("sneak")))
+                FaceForward(copy);
             var settings=AnimationUtility.GetAnimationClipSettings(copy);
             settings.loopTime=loop;
             settings.loopBlend=loop;
@@ -67,6 +69,30 @@ namespace Field.Editor
 
         static AnimationClip[] Motions() =>
             new[]{"rifle aiming idle","walking","rifle run","walking backwards","strafe","strafe (2)","firing rifle","walking to dying"}.Select(Clip).ToArray();
+
+        // These wall-facing takes are turned 180 degrees relative to free locomotion.
+        static void FaceForward(AnimationClip clip)
+        {
+            var bindings=AnimationUtility.GetCurveBindings(clip);
+            var root="xyzw".Select(axis=>bindings.Single(b=>b.propertyName=="RootQ."+axis)).ToArray();
+            var curves=root.Select(binding=>AnimationUtility.GetEditorCurve(clip,binding)).ToArray();
+            for(int i=0;i<4;i++)
+            {
+                var curve=curves[(i+2)%4];
+                if (i>=2)
+                {
+                    var keys=curve.keys;
+                    for(int j=0;j<keys.Length;j++)
+                    {
+                        keys[j].value=-keys[j].value;
+                        keys[j].inTangent=-keys[j].inTangent;
+                        keys[j].outTangent=-keys[j].outTangent;
+                    }
+                    curve.keys=keys;
+                }
+                AnimationUtility.SetEditorCurve(clip,root[i],curve);
+            }
+        }
 
         [MenuItem("Field/Extract adventure and cover clips")]
         public static void ExtractAdventure()

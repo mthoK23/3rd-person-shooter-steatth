@@ -7,9 +7,11 @@ namespace Field
     public sealed class Rig : MonoBehaviour
     {
         PlayableGraph graph;
-        AnimationMixerPlayable motion, upper;
+        MotionLayers motion;
+        public bool WeaponVisible => barrel && barrel.gameObject.activeSelf;
+        public bool Transitioning => motion.Transitioning;
         AnimationLayerMixerPlayable layers;
-        AnimationClipPlayable death, shot;
+        AnimationClipPlayable death;
         Animator animator;
         Transform hips, spine, hand, barrel;
         Transform[] thighs, shins;
@@ -44,33 +46,21 @@ namespace Field
             grip.localScale=new(.8f,1.1f,.21f);
             graph=PlayableGraph.Create("Field rig");
             layers=AnimationLayerMixerPlayable.Create(graph,3);
-            motion=AnimationMixerPlayable.Create(graph,6);
-            upper=AnimationMixerPlayable.Create(graph,2);
-            layers.ConnectInput(0,motion,0,1);
-            layers.ConnectInput(1,upper,0,1);
-            layers.SetLayerMaskFromAvatarMask(1,mask);
-            for(int i=0;i<6;i++) motion.ConnectInput(i,AnimationClipPlayable.Create(graph,clips[i]),0,i==0 ? 1 : 0);
-            upper.ConnectInput(0,AnimationClipPlayable.Create(graph,clips[0]),0,1);
-            shot=AnimationClipPlayable.Create(graph,clips[6]);
-            upper.ConnectInput(1,shot,0,0);
+            motion=new MotionLayers(graph,layers,clips,mask);
             death=AnimationClipPlayable.Create(graph,clips[7]);
             layers.ConnectInput(2,death,0,0);
             AnimationPlayableOutput.Create(graph,"Body",animator).SetSourcePlayable(layers);
             graph.Play();
         }
 
-        public void Pose(Vector3 velocity,int stance,float aim,bool firing,Magazine gun,Vital health)
+        public void Pose(Vector3 velocity,int stance,float aim,bool firing,Magazine gun,Vital health,
+            bool holstered=false,bool cover=false,bool aiming=false)
         {
             float dt=Time.deltaTime, blend=1-Mathf.Exp(-21*dt);
             var local=transform.InverseTransformDirection(velocity);
-            local.y=0;
-            int clip=local.magnitude<.18f ? 0 : Mathf.Abs(local.x)>Mathf.Abs(local.z) ?
-                (local.x<0 ? 5 : 4) : local.z<0 ? 3 : local.z>3.25f ? 2 : 1;
-            for(int i=0;i<6;i++)
-            {
-                motion.SetInputWeight(i,Mathf.Lerp(motion.GetInputWeight(i),i==clip ? 1 : 0,blend));
-                motion.GetInput(i).SetSpeed(i==0 ? 1 : Mathf.Clamp(local.magnitude/(i==2 ? 5 : 2),.65f,1.45f));
-            }
+            motion.Move(local,stance,blend);
+            motion.Weapon(holstered,cover,aiming,firing,local.z>3.25f,dt,blend);
+            if (!dead && WeaponVisible!=motion.WeaponVisible) barrel.gameObject.SetActive(motion.WeaponVisible);
             if (!health.Alive && !dead)
             {
                 dead=true;
@@ -80,12 +70,9 @@ namespace Field
             }
             dying=Mathf.MoveTowards(dying,dead ? 1 : 0,dt*7);
             layers.SetInputWeight(2,dying);
-            if (firing && fire<.1f) shot.SetTime(0);
             fire=Mathf.Lerp(fire,firing ? 1 : 0,blend);
-            upper.SetInputWeight(1,fire);
-            upper.SetInputWeight(0,1-fire);
             pitch=Mathf.Lerp(pitch,aim,blend);
-            crouch=Mathf.Lerp(crouch,stance==1 ? 1 : 0,blend);
+            crouch=Mathf.Lerp(crouch,Mathf.Max(0,(stance==1 ? 1 : 0)-motion.LowWeight),blend);
             prone=Mathf.Lerp(prone,stance==2 ? 1 : 0,blend);
             load=Mathf.Lerp(load,gun.Loading ? 1 : 0,blend);
             hit=Mathf.Clamp01(1-(Time.time-health.HitAt)*5);

@@ -57,3 +57,10 @@ Field > Extract adventure and cover clips reads 22 Action Adventure FBXs plus Co
 
 ## Confirmed sight
 Initial glances stay in Zone 1 for 0.35 seconds before the distance floor applies. The third strike keeps its immediate investigation rule. Direct confirmation grants 1.95 game seconds of grace. The first witness triggers one red camera focus and the imported alert at 0.71 seconds, immediately before the audible onset. Focus lasts 1.35 real seconds at 0.75 speed unless sight breaks or the guard dies. Pause suspends it. Another guard cannot take over until the confirmed group has lost sight. Reports and sounds never trigger focus. Verified the rendered focus and 29 EditMode plus 29 PlayMode tests.
+
+## Weapon and cover controls
+Press H to holster or draw. Keys 1 and 2 draw the chosen weapon. Holstering blocks aim, fire and reload, and fades out the entire masked upper body. Reload stays manual on R. Both character types use Adventure locomotion underneath the Shooter ready, run and firing layer. Backpedaling reverses the Adventure walk because there is no separate backward take. Five wall-facing clips have a 180-degree root rotation correction on extraction.
+
+In F1, face the blue barrier within 1.12 m. Cover Idle takes the upper body automatically. Crouch and aim to rise above low cover, then release to lower. A single hip-fire press waits for the muzzle to clear the low wall. Taller obstacles still block shots. Gunplay samples 0.32–0.80 seconds on the rise and 1.43–1.88 seconds on return, each blended over 0.27 seconds. No Grab fallback was added.
+
+The final isolated Unity run passed 39 EditMode and 30 PlayMode checks. Rendered previews covered the first-witness zoom, holstered stance, low cover and raise. Tests exercised single-shot consumption, returning to crouch, drawing and retaining ammunition, and movement in five directions. Sound onset was measured from the imported waveform. Output volume and physical input feel need listening and playtesting.

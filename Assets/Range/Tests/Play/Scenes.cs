@@ -197,6 +197,66 @@ namespace Field.Tests
             RangeSession.Lane=5;
         }
 
+        [UnityTest] public IEnumerator HolsterAndCover()
+        {
+            RangeSession.Lane=0;
+            yield return SceneManager.LoadSceneAsync("Scene01");
+            yield return null;
+            var range=Object.FindAnyObjectByType<RangeSession>();
+            var motor=range.Team.target;
+            var rig=motor.GetComponent<Rig>();
+            var player=range.Player;
+            Commands input=new() { holster=true };
+            range.ReadInput=()=>input;
+            yield return null;
+            input=new() { aim=true,press=true,held=true };
+            yield return new WaitForSeconds(.4f);
+            Assert.True(player.Holstered);
+            Assert.False(player.Aiming);
+            Assert.False(rig.WeaponVisible);
+            Assert.AreEqual(12,player.Gun.Loaded);
+            if (SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
+                Capture(range.view,"Holstered");
+
+            motor.enabled=false;
+            motor.transform.position=new(-44,.04f,-12.25f);
+            motor.enabled=true;
+            input=new() { pistol=true,crouch=true };
+            yield return null;
+            input=default;
+            yield return new WaitForSeconds(.4f);
+            Assert.True(rig.WeaponVisible);
+            Assert.True(player.InCover);
+            Assert.False(player.Peeking);
+            if (SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
+                Capture(range.view,"Cover");
+            input=new() { press=true };
+            yield return null;
+            input=default;
+            Assert.True(player.Peeking);
+            Assert.True(rig.Transitioning);
+            yield return new WaitForSeconds(.17f);
+            Assert.AreEqual(11,player.Gun.Loaded);
+            if (SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
+                Capture(range.view,"Raise");
+            yield return new WaitForSeconds(.7f);
+            Assert.False(player.Peeking);
+            Assert.False(rig.Transitioning);
+            Assert.AreEqual(1,player.PoseStance);
+            input=new() { holster=true };
+            yield return null;
+            input=default;
+            yield return new WaitForSeconds(.2f);
+            Assert.True(player.Holstered);
+            input=new() { holster=true };
+            yield return null;
+            input=default;
+            yield return new WaitForSeconds(.2f);
+            Assert.False(player.Holstered);
+            Assert.AreEqual(11,player.Gun.Loaded);
+            RangeSession.Lane=5;
+        }
+
         static void Capture(Camera view,string name="RangePreview")
         {
             var old=RenderTexture.active;

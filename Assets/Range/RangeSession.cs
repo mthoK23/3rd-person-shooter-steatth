@@ -167,11 +167,12 @@ namespace Field
             aiMs=Mathf.Lerp(aiMs,(float)(Time.realtimeSinceStartupAsDouble-before)*1000,.08f);
             frameMs=Mathf.Lerp(frameMs,Time.unscaledDeltaTime*1000,.08f);
             traces.Tick();
-            playerRig.Pose(Player.Velocity,Player.Stance,Player.Aiming ? Player.Pitch : 0,now<Player.ShotUntil,Player.Gun,Team.health);
+            playerRig.Pose(Player.Velocity,Player.PoseStance,Player.Aiming ? Player.Pitch : 0,now<Player.ShotUntil,Player.Gun,Team.health,
+                Player.Holstered,Player.InCover,Player.Aiming || Player.Peeking);
             for(int i=0;i<rigs.Length;i++)
             {
                 var g=Team.guards[i];
-                rigs[i].Pose(g.Velocity,g.Stance,0,g.Firing,g.weapon,g.life);
+                rigs[i].Pose(g.Velocity,g.Stance,0,g.Firing,g.weapon,g.life,false,g.Low,g.eye.Visible && !g.weapon.Loading);
             }
         }
 
@@ -193,7 +194,7 @@ namespace Field
                 if (GUI.Button(new(x-135,y-128,270,34),"Frame limit     "+cap+" fps"))
                     Application.targetFrameRate=cap=cap==60 ? 30 : 60;
                 lens.blur=blur=GUI.Toggle(new(x-130,y-78,250,30),blur,"   Camera motion blur");
-                GUI.Label(new(x-132,y-36,300,145),"F1  Range       F2  Vision       F3  Corners\nF4  Evidence   F5  Squad       F6  Yard\nF7  Load     F8  God mode     F10  Diagnostics\n\nC / Z    Crouch / prone      Q    Shoulder\n1 / 2     Weapons    R    Reload    E    Use");
+                GUI.Label(new(x-132,y-36,300,145),"F1  Range       F2  Vision       F3  Corners\nF4  Evidence   F5  Squad       F6  Yard\nF7  Load     F8  God mode     F10  Diagnostics\n\nC / Z    Crouch / prone      Q    Shoulder\n1 / 2  Equip   H  Holster   R  Reload   E  Use");
                 if (GUI.Button(new(x-135,y+112,270,34),"Resume")) Pause(false);
                 return;
             }
@@ -202,11 +203,11 @@ namespace Field
             var gunState=Player.Gun;
             float now=Time.time;
             GUI.Box(new(w-208,h-86,176,55),"");
-            GUI.Label(new(w-194,h-80,175,24),$"{gunState.spec.name}      {gunState.Loaded:00}   /   {gunState.Stock:000}");
+            GUI.Label(new(w-194,h-80,175,24),Player.Holstered ? "HOLSTERED" : $"{gunState.spec.name}      {gunState.Loaded:00}   /   {gunState.Stock:000}");
             string mod=gunState.spec.quietShots==0 ? "AUTO" : gunState.Quiet>0 ? "SUP   "+gunState.Quiet : "SUP   BROKEN";
-            GUI.Label(new(w-194,h-58,175,24),gunState.Loading ? "RELOADING" : now<Player.EmptyUntil ? "EMPTY   /   R" : mod);
+            GUI.Label(new(w-194,h-58,175,24),Player.Holstered ? "H   /   DRAW" : gunState.Loading ? "RELOADING" : now<Player.EmptyUntil ? "EMPTY   /   R" : mod);
             if (nearby) GUI.Box(new(x-72,y+78,144,28),"E    /    "+nearby.action);
-            float size=now<Player.HitUntil ? 8 : Player.Aiming ? 4 : 2;
+            float size=Player.Holstered ? 0 : now<Player.HitUntil ? 8 : Player.Aiming ? 4 : 2;
             Bar(x-size/2,y-size/2,size,size,now<Player.HitUntil ? Color.red : Color.white);
             float damage=Mathf.Clamp01(1-(now-Team.health.HitAt)*2);
             if (damage>0) Bar(0,0,w,h,new Color(.75f,.08f,.02f,damage*.24f));
